@@ -99,29 +99,31 @@ export function CustomNode({ data }: CustomNodeProps) {
             </div>
           )}
           
-          {runway && (
+          {runway !== undefined && runway !== null && (
             <div className="text-sm space-y-1">
               <div className="flex justify-between">
                 <span className="text-[#302b27]/70">Runway:</span>{' '}
                 <span className={cn(
                   'font-medium',
-                  runway <= 1 && 'text-red-600',
+                  runway === 0 && 'text-red-600',
+                  runway === 1 && 'text-red-600',
                   runway > 1 && runway <= 2 && 'text-amber-600',
                   runway > 2 && 'text-emerald-600'
                 )}>
-                  {runway} weeks
+                  {runway === 0 ? 'No runway' : `${runway} weeks`}
                 </span>
               </div>
               <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                 <div 
                   className={cn(
                     'h-full rounded-full transition-all',
-                    runway <= 1 && 'bg-red-500',
+                    runway === 0 && 'bg-red-500 w-full opacity-20',
+                    runway === 1 && 'bg-red-500',
                     runway > 1 && runway <= 2 && 'bg-amber-500',
                     runway > 2 && 'bg-emerald-500'
                   )}
                   style={{ 
-                    width: `${Math.min((runway / 4) * 100, 100)}%`
+                    width: runway === 0 ? '100%' : `${Math.min((runway / 4) * 100, 100)}%`
                   }}
                 />
               </div>
