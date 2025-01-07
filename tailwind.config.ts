@@ -59,4 +59,4 @@ export default {
   	}
   },
   plugins: [require("tailwindcss-animate")],
-} satisfies Config;
+} as const satisfies Config;

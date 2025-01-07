@@ -1,39 +1,202 @@
- 'use client';
+'use client';
 
-import { ReactFlow } from '@xyflow/react';
+import { useEffect, useState, useCallback } from 'react';
+import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { CustomNode } from '@/components/CustomNode';
+import { Header } from '@/components/Header';
+import { supabase } from '@/lib/supabase';
+import type { Database } from '@/lib/supabase';
 
-const initialNodes = [
-  {
-    id: '1',
-    position: { x: 100, y: 100 },
-    data: { label: 'Node 1' },
-  },
-  {
-    id: '2',
-    position: { x: 300, y: 100 },
-    data: { label: 'Node 2' },
-  },
-  {
-    id: '3',
-    position: { x: 200, y: 200 },
-    data: { label: 'Node 3' },
-  },
-];
+type User = Database['public']['Tables']['users']['Row'];
 
-const initialEdges = [
-  { id: 'e1-2', source: '1', target: '2' },
-  { id: 'e1-3', source: '1', target: '3' },
-];
+const nodeTypes = {
+  custom: CustomNode,
+};
+
+// Mock current user for development
+const MOCK_USER: User = {
+  id: '00000000-0000-0000-0000-000000000001',
+  email: 'demo@example.com',
+  full_name: 'Demo User',
+  role: 'both',
+  capital: 10000,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+};
 
 export default function Home() {
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+
+  const calculateRunway = async (trilovationId: string) => {
+    const { data } = await supabase.rpc('calculate_runway', {
+      trilovation_id: trilovationId
+    });
+    return data || 0;
+  };
+
+  const loadData = useCallback(async () => {
+    // Fetch all data
+    const [
+      { data: users },
+      { data: trilovations },
+      { data: ticoonTrilovations },
+      { data: investments }
+    ] = await Promise.all([
+      supabase.from('users').select('*'),
+      supabase.from('trilovations').select('*'),
+      supabase.from('ticoon_trilovations').select('*'),
+      supabase.from('investments').select('*')
+    ]);
+
+    if (!users || !trilovations || !ticoonTrilovations || !investments) return;
+
+    // Calculate node positions
+    const ticoonStartY = 100;
+    const trilovationStartY = 100;
+    const investorStartY = 100;
+    const verticalGap = 150;
+
+    // Create nodes
+    const newNodes: Node[] = [];
+    const newEdges: Edge[] = [];
+
+    // Add TiCoon nodes
+    const ticoons = users.filter(u => u.role === 'ticoon' || u.role === 'both');
+    ticoons.forEach((ticoon, index) => {
+      newNodes.push({
+        id: `ticoon-${ticoon.id}`,
+        type: 'custom',
+        position: { x: 50, y: ticoonStartY + index * verticalGap },
+        data: {
+          type: 'ticoon',
+          label: ticoon.full_name,
+          capital: ticoon.capital,
+          userId: MOCK_USER.id === ticoon.id ? ticoon.id : undefined,
+          onSuccess: loadData
+        }
+      });
+    });
+
+    // Add Trilovation nodes with pre-calculated runways
+    const runways = await Promise.all(
+      trilovations.map(t => calculateRunway(t.id))
+    );
+
+    trilovations.forEach((trilovation, index) => {
+      // Find the TiCoon who owns this Trilovation
+      const ownership = ticoonTrilovations.find(tt => tt.trilovation_id === trilovation.id);
+      const isOwnedByCurrentUser = ownership?.ticoon_id === MOCK_USER.id;
+
+      newNodes.push({
+        id: `trilovation-${trilovation.id}`,
+        type: 'custom',
+        position: { x: 450, y: trilovationStartY + index * verticalGap },
+        data: {
+          type: 'trilovation',
+          label: trilovation.name,
+          subLabel: trilovation.description || undefined,
+          runway: runways[index],
+          userId: isOwnedByCurrentUser ? MOCK_USER.id : undefined,
+          trilovationId: trilovation.id,
+          onSuccess: loadData
+        }
+      });
+    });
+
+    // Add Investor nodes
+    const investors = users.filter(u => u.role === 'investor' || u.role === 'both');
+    investors.forEach((investor, index) => {
+      newNodes.push({
+        id: `investor-${investor.id}`,
+        type: 'custom',
+        position: { x: 850, y: investorStartY + index * verticalGap },
+        data: {
+          type: 'investor',
+          label: investor.full_name,
+          capital: investor.capital,
+          userId: MOCK_USER.id === investor.id ? investor.id : undefined,
+          onSuccess: loadData
+        }
+      });
+    });
+
+    // Create edges for TiCoon -> Trilovation connections
+    ticoonTrilovations.forEach((tt) => {
+      newEdges.push({
+        id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
+        source: `ticoon-${tt.ticoon_id}`,
+        target: `trilovation-${tt.trilovation_id}`,
+        animated: true,
+        style: { stroke: '#3b82f6' }
+      });
+    });
+
+    // Create edges for Investor -> Trilovation connections
+    investments.forEach((investment) => {
+      newEdges.push({
+        id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
+        source: `investor-${investment.investor_id}`,
+        target: `trilovation-${investment.trilovation_id}`,
+        animated: true,
+        style: { stroke: '#8b5cf6' }
+      });
+    });
+
+    setNodes(newNodes);
+    setEdges(newEdges);
+  }, []);
+
+  useEffect(() => {
+    loadData();
+
+    // Set up real-time subscriptions
+    const trilovationsSubscription = supabase
+      .channel('trilovations-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trilovations' }, loadData)
+      .subscribe();
+
+    const investmentsSubscription = supabase
+      .channel('investments-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'investments' }, loadData)
+      .subscribe();
+
+    const ticoonTrilovationsSubscription = supabase
+      .channel('ticoon-trilovations-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticoon_trilovations' }, loadData)
+      .subscribe();
+
+    return () => {
+      trilovationsSubscription.unsubscribe();
+      investmentsSubscription.unsubscribe();
+      ticoonTrilovationsSubscription.unsubscribe();
+    };
+  }, [loadData]);
+
   return (
-    <div style={{ width: '100vw', height: '100vh' }}>
-      <ReactFlow
-        nodes={initialNodes}
-        edges={initialEdges}
-        fitView
-      />
+    <div className="flex flex-col h-screen">
+      <Header user={MOCK_USER} />
+      <main className="flex-1 pt-14">
+        <ReactFlowProvider>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            fitView
+            minZoom={0.2}
+            maxZoom={1.5}
+            className="bg-slate-50"
+            defaultEdgeOptions={{
+              type: 'smoothstep',
+              style: { strokeWidth: 2 }
+            }}
+          >
+            <Background />
+            <Controls />
+          </ReactFlow>
+        </ReactFlowProvider>
+      </main>
     </div>
   );
 }
