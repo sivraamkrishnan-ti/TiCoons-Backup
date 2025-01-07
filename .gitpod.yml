@@ -2,7 +2,6 @@ tasks:
   - name: Install Dependencies & Start Dev Server
     init: |
       npm install
-      npm install -g @supabase/cli
       wget https://github.com/supabase/cli/releases/download/v2.2.1/supabase_2.2.1_linux_amd64.deb
       sudo dpkg -i supabase_2.2.1_linux_amd64.deb 
       rm supabase_2.2.1_linux_amd64.deb 
