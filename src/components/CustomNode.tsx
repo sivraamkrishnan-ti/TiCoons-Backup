@@ -22,11 +22,11 @@ export function CustomNode({ data }: CustomNodeProps) {
   return (
     <div
       className={cn(
-        'shadow-sm rounded-lg bg-[#f5f3f5] border p-4 relative',
-        type === 'trilovation' ? 'w-[400px] h-[180px]' : 'w-[240px] h-[120px]',
-        type === 'ticoon' && 'border-[#1b264f] bg-[hsl(227,49%,97%)]',
-        type === 'trilovation' && 'border-[#274690] bg-[hsl(222,57%,97%)]',
-        type === 'investor' && 'border-[#576ca8] bg-[hsl(224,32%,97%)]'
+        'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] bg-[#f5f3f5] border-[0.5px] p-4 relative',
+        type === 'trilovation' ? 'rounded-2xl w-[400px] h-[180px]' : 'rounded-full w-[240px] h-[100px]',
+        type === 'ticoon' && 'border-[#1b264f]/10 bg-[hsl(227,49%,97%)]',
+        type === 'trilovation' && 'border-[#274690]/10 bg-[hsl(222,57%,97%)]',
+        type === 'investor' && 'border-[#576ca8]/10 bg-[hsl(224,32%,97%)]'
       )}
     >
       {type === 'trilovation' && totalCash !== undefined && (
@@ -65,7 +65,7 @@ export function CustomNode({ data }: CustomNodeProps) {
       )}
 
       <div className="h-full flex flex-col">
-        <div>
+        <div className="text-center">
           <h3 className={cn(
             'font-semibold truncate',
             type === 'ticoon' && 'text-[#1b264f]',
@@ -84,9 +84,9 @@ export function CustomNode({ data }: CustomNodeProps) {
         
         <div className="w-full h-px bg-[#302b27]/10 mb-2 flex-shrink-0" />
         
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col items-center gap-1.5">
           {capital && (
-            <div className="text-sm">
+            <div className="text-sm text-center">
               <span className="text-[#302b27]/70">Capital:</span>{' '}
               <span className={cn(
                 'font-medium',

@@ -152,7 +152,7 @@ export default function Home() {
         target: `trilovation-${tt.trilovation_id}`,
         type: 'default',
         style: { 
-          stroke: '#1b264f',
+          stroke: '#1b264f60',
           strokeWidth: 1.5
         }
       });
