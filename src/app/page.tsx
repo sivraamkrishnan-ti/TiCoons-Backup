@@ -67,9 +67,9 @@ export default function Home() {
     // Calculate node positions
     const ticoonStartX = 100;
     const trilovationStartX = 500;
-    const investorStartX = 900;
+    const investorStartX = 1050;
     const startY = 100;
-    const verticalGap = 150;
+    const verticalGap = 200;
 
     // Create nodes
     const newNodes: Node[] = [];
@@ -85,7 +85,7 @@ export default function Home() {
         position: { x: ticoonStartX, y: startY + index * verticalGap },
         data: {
           type: 'ticoon',
-          label: ticoon.full_name,
+          label: `👨‍💼 ${ticoon.full_name}`,
           capital: ticoon.capital,
           userId: MOCK_USER.id === ticoon.id ? ticoon.id : undefined,
           onSuccess: loadData
@@ -111,9 +111,12 @@ export default function Home() {
         position: { x: trilovationStartX, y: startY + index * verticalGap },
         data: {
           type: 'trilovation',
-          label: trilovation.name,
+          label: `🚀 ${trilovation.name}`,
           subLabel: trilovation.description || undefined,
           runway: runways[index],
+          totalCash: trilovation.current_funds,
+          weeklyCost: trilovation.weekly_cost,
+          weeklyRevenue: trilovation.total_revenue / 52, // Approximating weekly revenue from annual
           userId: isOwnedByCurrentUser ? MOCK_USER.id : undefined,
           trilovationId: trilovation.id,
           onSuccess: loadData
@@ -132,7 +135,7 @@ export default function Home() {
         position: { x: investorStartX, y: startY + index * verticalGap },
         data: {
           type: 'investor',
-          label: investor.full_name,
+          label: `💰 ${investor.full_name}`,
           capital: investor.capital,
           userId: MOCK_USER.id === investor.id ? investor.id : undefined,
           onSuccess: loadData
