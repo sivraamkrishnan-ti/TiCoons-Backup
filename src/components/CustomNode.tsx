@@ -44,7 +44,7 @@ export function CustomNode({ data }: CustomNodeProps) {
             className="w-2 h-2 !bg-[#274690]" 
           />
           <Handle 
-            type="target" 
+            type="source" 
             position={Position.Right} 
             className="w-2 h-2 !bg-[#576ca8]" 
           />
@@ -52,7 +52,7 @@ export function CustomNode({ data }: CustomNodeProps) {
       )}
       {type === 'investor' && (
         <Handle 
-          type="source" 
+          type="target" 
           position={Position.Left} 
           className="w-2 h-2 !bg-[#576ca8]" 
         />

@@ -159,8 +159,8 @@ export default function Home() {
     investments.forEach((investment) => {
       newEdges.push({
         id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
-        source: `investor-${investment.investor_id}`,
-        target: `trilovation-${investment.trilovation_id}`,
+        source: `trilovation-${investment.trilovation_id}`,
+        target: `investor-${investment.investor_id}`,
         type: 'default',
         style: { 
           stroke: '#576ca8',
