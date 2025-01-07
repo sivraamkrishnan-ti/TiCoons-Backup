@@ -17,21 +17,23 @@ interface CustomNodeProps {
 
 export function CustomNode({ data }: CustomNodeProps) {
   const { type, label, subLabel, runway, capital, userId, trilovationId, onSuccess } = data;
+  
+  console.log('CustomNode rendering:', { type, label, data });
 
   return (
     <div
       className={cn(
-        'min-w-[200px] shadow-lg rounded-lg bg-white border',
-        type === 'ticoon' && 'border-[hsl(31,65%,55%)] bg-[hsl(31,30%,97%)]',
-        type === 'trilovation' && 'border-[hsl(351,55%,65%)] bg-[hsl(351,30%,97%)]',
-        type === 'investor' && 'border-[hsl(271,45%,65%)] bg-[hsl(271,25%,97%)]'
+        'min-w-[200px] shadow-sm rounded-lg bg-[#f5f3f5] border p-4',
+        type === 'ticoon' && 'border-[#1b264f] bg-[hsl(227,49%,97%)]',
+        type === 'trilovation' && 'border-[#274690] bg-[hsl(222,57%,97%)]',
+        type === 'investor' && 'border-[#576ca8] bg-[hsl(224,32%,97%)]'
       )}
     >
       {type === 'ticoon' && (
         <Handle 
           type="source" 
           position={Position.Right} 
-          className="w-2.5 h-2.5 !bg-[hsl(31,65%,55%)]"
+          className="w-2 h-2 !bg-[#1b264f]"
         />
       )}
       {type === 'trilovation' && (
@@ -39,12 +41,12 @@ export function CustomNode({ data }: CustomNodeProps) {
           <Handle 
             type="target" 
             position={Position.Left} 
-            className="w-2.5 h-2.5 !bg-[hsl(351,55%,65%)]"
+            className="w-2 h-2 !bg-[#274690]" 
           />
           <Handle 
             type="target" 
             position={Position.Right} 
-            className="w-2.5 h-2.5 !bg-[hsl(271,45%,65%)]"
+            className="w-2 h-2 !bg-[#576ca8]" 
           />
         </>
       )}
@@ -52,54 +54,60 @@ export function CustomNode({ data }: CustomNodeProps) {
         <Handle 
           type="source" 
           position={Position.Left} 
-          className="w-2.5 h-2.5 !bg-[hsl(271,45%,65%)]"
+          className="w-2 h-2 !bg-[#576ca8]" 
         />
       )}
 
-      <div className="flex flex-col p-4 gap-2">
-        <div className="flex flex-col">
-          <div className={cn(
-            'text-lg font-semibold',
-            type === 'ticoon' && 'text-blue-700',
-            type === 'trilovation' && 'text-green-700',
-            type === 'investor' && 'text-purple-700'
-          )}>
-            {label}
+      <div className="space-y-2">
+        <h3 className={cn(
+          'font-semibold',
+          type === 'ticoon' && 'text-[#1b264f]',
+          type === 'trilovation' && 'text-[#274690]',
+          type === 'investor' && 'text-[#576ca8]'
+        )}>
+          {label}
+        </h3>
+        
+        {subLabel && (
+          <p className="text-sm text-[#302b27]/70">{subLabel}</p>
+        )}
+        
+        {capital && (
+          <div className="text-sm">
+            <span className="text-[#302b27]/70">Capital:</span>{' '}
+            <span className={cn(
+              'font-medium',
+              type === 'ticoon' && 'text-[#1b264f]',
+              type === 'trilovation' && 'text-[#274690]',
+              type === 'investor' && 'text-[#576ca8]'
+            )}>
+              ${capital.toLocaleString()}
+            </span>
           </div>
-          {subLabel && (
-            <div className="text-sm text-gray-600 mt-1">{subLabel}</div>
-          )}
-          {runway !== undefined && (
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-sm text-gray-600">Runway:</span>
-              <span className={cn(
-                'font-medium',
-                runway < 4 ? 'text-red-500' : 'text-green-500'
-              )}>
-                {runway} weeks
-              </span>
-            </div>
-          )}
-          {capital !== undefined && (
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-sm text-gray-600">Capital:</span>
-              <span className="font-medium text-green-600">
-                ${capital.toLocaleString()}
-              </span>
-            </div>
-          )}
-        </div>
+        )}
+        
+        {runway && (
+          <div className="text-sm">
+            <span className="text-[#302b27]/70">Runway:</span>{' '}
+            <span className={cn(
+              'font-medium',
+              type === 'trilovation' && 'text-[#274690]'
+            )}>
+              {runway} weeks
+            </span>
+          </div>
+        )}
 
-        {userId && (
-          <div className="mt-2">
-            <NodeActions
-              type={type}
-              userId={userId}
-              trilovationId={trilovationId}
-              capital={capital}
-              onSuccess={onSuccess}
-            />
-          </div>
+        {userId && type === 'ticoon' && (
+          <button className="mt-2 text-sm px-3 py-1.5 bg-[#1b264f]/10 text-[#1b264f] rounded-md hover:bg-[#1b264f]/20 transition-colors">
+            + New Trilovation
+          </button>
+        )}
+        
+        {type === 'trilovation' && (
+          <button className="mt-2 text-sm px-3 py-1.5 bg-[#274690]/10 text-[#274690] rounded-md hover:bg-[#274690]/20 transition-colors">
+            Record Revenue
+          </button>
         )}
       </div>
     </div>

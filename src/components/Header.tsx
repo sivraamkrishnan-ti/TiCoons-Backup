@@ -8,18 +8,18 @@ interface HeaderProps {
 
 export function Header({ user }: HeaderProps) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-white border-b border-[hsl(31,15%,90%)]">
+    <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-[#f5f3f5] border-b border-[#302b27]">
       <div className="h-full px-4 mx-auto max-w-7xl flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold text-[hsl(31,65%,55%)]">TiCoons</h1>
-          <span className="text-sm text-gray-500">
+          <h1 className="text-xl font-bold text-[#1b264f]">TiCoons</h1>
+          <span className="text-sm text-[#302b27]">
             Welcome, {user.full_name}
           </span>
         </div>
         <div className="flex items-center gap-4">
           <div className="text-sm">
-            <span className="text-gray-500">Capital:</span>{' '}
-            <span className="font-medium text-[hsl(351,55%,65%)]">
+            <span className="text-[#302b27]">Capital:</span>{' '}
+            <span className="font-medium text-[#274690]">
               ${user.capital.toLocaleString()}
             </span>
           </div>

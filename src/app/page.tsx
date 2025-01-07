@@ -37,9 +37,10 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
+    console.log('Loading data...');
     // Fetch all data
     const [
-      { data: users },
+      { data: users, error: usersError },
       { data: trilovations },
       { data: ticoonTrilovations },
       { data: investments }
@@ -50,12 +51,24 @@ export default function Home() {
       supabase.from('investments').select('*')
     ]);
 
-    if (!users || !trilovations || !ticoonTrilovations || !investments) return;
+    console.log('Raw data fetched:', { 
+      users,
+      usersError,
+      trilovations, 
+      ticoonTrilovations, 
+      investments 
+    });
+
+    if (!users || !trilovations || !ticoonTrilovations || !investments) {
+      console.error('Missing data:', { users, trilovations, ticoonTrilovations, investments });
+      return;
+    }
 
     // Calculate node positions
-    const ticoonStartY = 100;
-    const trilovationStartY = 100;
-    const investorStartY = 100;
+    const ticoonStartX = 100;
+    const trilovationStartX = 500;
+    const investorStartX = 900;
+    const startY = 100;
     const verticalGap = 150;
 
     // Create nodes
@@ -64,11 +77,12 @@ export default function Home() {
 
     // Add TiCoon nodes
     const ticoons = users.filter(u => u.role === 'ticoon' || u.role === 'both');
+    console.log('Filtered TiCoons:', ticoons);
     ticoons.forEach((ticoon, index) => {
       newNodes.push({
         id: `ticoon-${ticoon.id}`,
         type: 'custom',
-        position: { x: 50, y: ticoonStartY + index * verticalGap },
+        position: { x: ticoonStartX, y: startY + index * verticalGap },
         data: {
           type: 'ticoon',
           label: ticoon.full_name,
@@ -78,11 +92,13 @@ export default function Home() {
         }
       });
     });
+    console.log('After adding TiCoon nodes:', newNodes);
 
     // Add Trilovation nodes with pre-calculated runways
     const runways = await Promise.all(
       trilovations.map(t => calculateRunway(t.id))
     );
+    console.log('Calculated runways:', runways);
 
     trilovations.forEach((trilovation, index) => {
       // Find the TiCoon who owns this Trilovation
@@ -92,7 +108,7 @@ export default function Home() {
       newNodes.push({
         id: `trilovation-${trilovation.id}`,
         type: 'custom',
-        position: { x: 450, y: trilovationStartY + index * verticalGap },
+        position: { x: trilovationStartX, y: startY + index * verticalGap },
         data: {
           type: 'trilovation',
           label: trilovation.name,
@@ -104,14 +120,16 @@ export default function Home() {
         }
       });
     });
+    console.log('After adding Trilovation nodes:', newNodes);
 
     // Add Investor nodes
     const investors = users.filter(u => u.role === 'investor' || u.role === 'both');
+    console.log('Filtered Investors:', investors);
     investors.forEach((investor, index) => {
       newNodes.push({
         id: `investor-${investor.id}`,
         type: 'custom',
-        position: { x: 850, y: investorStartY + index * verticalGap },
+        position: { x: investorStartX, y: startY + index * verticalGap },
         data: {
           type: 'investor',
           label: investor.full_name,
@@ -121,6 +139,7 @@ export default function Home() {
         }
       });
     });
+    console.log('After adding Investor nodes:', newNodes);
 
     // Create edges for TiCoon -> Trilovation connections
     ticoonTrilovations.forEach((tt) => {
@@ -128,8 +147,11 @@ export default function Home() {
         id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
         source: `ticoon-${tt.ticoon_id}`,
         target: `trilovation-${tt.trilovation_id}`,
-        animated: true,
-        style: { stroke: '#3b82f6' }
+        type: 'default',
+        style: { 
+          stroke: '#1b264f',
+          strokeWidth: 1.5
+        }
       });
     });
 
@@ -139,8 +161,12 @@ export default function Home() {
         id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
         source: `investor-${investment.investor_id}`,
         target: `trilovation-${investment.trilovation_id}`,
-        animated: true,
-        style: { stroke: '#8b5cf6' }
+        type: 'default',
+        style: { 
+          stroke: '#576ca8',
+          strokeWidth: 1,
+          strokeDasharray: '6,4'
+        }
       });
     });
 
@@ -174,6 +200,10 @@ export default function Home() {
     };
   }, [loadData]);
 
+  useEffect(() => {
+    console.log('Current nodes and edges:', { nodes, edges });
+  }, [nodes, edges]);
+
   return (
     <div className="flex flex-col h-screen">
       <Header user={MOCK_USER} />
@@ -188,8 +218,16 @@ export default function Home() {
             maxZoom={1.5}
             className="bg-slate-50"
             defaultEdgeOptions={{
-              type: 'smoothstep',
-              style: { strokeWidth: 2 }
+              type: 'default'
+            }}
+            fitViewOptions={{
+              padding: 0.2,
+              includeHiddenNodes: true
+            }}
+            defaultViewport={{
+              x: 0,
+              y: 0,
+              zoom: 0.8
             }}
           >
             <Background />

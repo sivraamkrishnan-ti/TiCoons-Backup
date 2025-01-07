@@ -8,44 +8,44 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
+    --background: 300 9% 96%;  /* White smoke */
+    --foreground: 27 10% 17%;  /* Jet */
+    --card: 300 9% 96%;
+    --card-foreground: 27 10% 17%;
+    --popover: 300 9% 96%;
+    --popover-foreground: 27 10% 17%;
     
-    /* Primary colors for nodes - more muted */
-    --ticoon-primary: 31 65% 55%;      /* softer orange */
-    --ticoon-secondary: 31 30% 97%;
-    --trilovation-primary: 351 55% 65%; /* muted rose */
-    --trilovation-secondary: 351 30% 97%;
-    --investor-primary: 271 45% 65%;    /* softer purple */
-    --investor-secondary: 271 25% 97%;
+    /* Primary colors for nodes */
+    --ticoon-primary: 227 49% 21%;      /* Space cadet */
+    --ticoon-secondary: 227 49% 97%;
+    --trilovation-primary: 222 57% 36%;  /* Marian blue */
+    --trilovation-secondary: 222 57% 97%;
+    --investor-primary: 224 32% 50%;     /* True Blue */
+    --investor-secondary: 224 32% 97%;
     
     /* Status and UI colors */
-    --primary: 31 65% 55%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 31 30% 97%;
-    --secondary-foreground: 31 65% 30%;
-    --muted: 31 15% 96%;
-    --muted-foreground: 31 15% 45%;
-    --accent: 351 55% 65%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 65% 60%;
-    --destructive-foreground: 0 0% 98%;
+    --primary: 227 49% 21%;
+    --primary-foreground: 300 9% 96%;
+    --secondary: 227 49% 97%;
+    --secondary-foreground: 227 49% 21%;
+    --muted: 227 10% 96%;
+    --muted-foreground: 227 10% 45%;
+    --accent: 222 57% 36%;
+    --accent-foreground: 300 9% 96%;
+    --destructive: 0 45% 45%;
+    --destructive-foreground: 300 9% 96%;
     
     /* System colors */
-    --border: 31 15% 90%;
-    --input: 31 15% 90%;
-    --ring: 31 65% 55%;
+    --border: 27 10% 17%;
+    --input: 27 10% 90%;
+    --ring: 227 49% 21%;
     
-    /* Chart colors - more muted */
-    --chart-1: 31 65% 55%;
-    --chart-2: 351 55% 65%;
-    --chart-3: 271 45% 65%;
-    --chart-4: 31 45% 70%;
-    --chart-5: 351 45% 75%;
+    /* Chart colors */
+    --chart-1: 227 49% 21%;
+    --chart-2: 222 57% 36%;
+    --chart-3: 224 32% 50%;
+    --chart-4: 227 49% 31%;
+    --chart-5: 222 57% 46%;
     
     --radius: 0.5rem;
   }

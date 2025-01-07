@@ -61,7 +61,7 @@ ALTER TABLE investments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE revenue_entries ENABLE ROW LEVEL SECURITY;
 
 -- Create policies
-CREATE POLICY "Users can view all users" ON users FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Anyone can view users" ON users FOR SELECT USING (true);
 CREATE POLICY "Users can update their own profile" ON users FOR UPDATE TO authenticated USING (auth.uid() = id);
 
 CREATE POLICY "Anyone can view trilovations" ON trilovations FOR SELECT USING (true);
