@@ -8,11 +8,12 @@ tasks:
       rm supabase_2.2.1_linux_amd64.deb 
       supabase init
     command: |
-      npm run dev
+      npm run dev && gp sync-done supabase
+      
 
-  - name: Supabase Local Setup
+  - name: Start Supabase
     command: |
-      supabase start
+      gp sync-await supabase && supabase start
 
 vscode:
   extensions:
