@@ -9,7 +9,7 @@ interface AddTrilovationProps {
 export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [weeklyCost, setWeeklyCost] = useState('');
+  const [dailyCost, setDailyCost] = useState('');
   const [ownershipPercentage, setOwnershipPercentage] = useState('100');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -24,7 +24,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
         .insert({
           name,
           description,
-          weekly_cost: parseFloat(weeklyCost),
+          daily_cost: parseFloat(dailyCost),
           current_funds: 0,
           total_revenue: 0
         })
@@ -47,7 +47,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
       // Reset form
       setName('');
       setDescription('');
-      setWeeklyCost('');
+      setDailyCost('');
       setOwnershipPercentage('100');
       onSuccess?.();
     } catch (error) {
@@ -88,14 +88,14 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
       </div>
 
       <div>
-        <label htmlFor="weeklyCost" className="block text-sm font-medium text-gray-700">
-          Weekly Cost ($)
+        <label htmlFor="dailyCost" className="block text-sm font-medium text-gray-700">
+          Daily Cost ($)
         </label>
         <input
           type="number"
-          id="weeklyCost"
-          value={weeklyCost}
-          onChange={(e) => setWeeklyCost(e.target.value)}
+          id="dailyCost"
+          value={dailyCost}
+          onChange={(e) => setDailyCost(e.target.value)}
           required
           min="0"
           step="0.01"

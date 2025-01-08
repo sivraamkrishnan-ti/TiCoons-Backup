@@ -36,36 +36,133 @@ export function ConnectionModal({
   const [investmentAmount, setInvestmentAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isTicoonToTrilovation = sourceNodeData.type === 'ticoon' && targetNodeData.type === 'trilovation';
-  const isTrilovationToInvestor = sourceNodeData.type === 'trilovation' && targetNodeData.type === 'investor';
+  // Check for trilovation in either source or target
+  const trilovationNode = sourceNodeData.type === 'trilovation' ? sourceNodeData : targetNodeData.type === 'trilovation' ? targetNodeData : null;
+  const otherNode = sourceNodeData.type === 'trilovation' ? targetNodeData : sourceNodeData;
+
+  // Get the investor node if this is an investor connection
+  const investorNode = otherNode.type === 'investor' ? otherNode : 
+                      trilovationNode?.type === 'investor' ? trilovationNode : null;
+
+  // Get the ticoon node if this is a ticoon connection
+  const ticoonNode = otherNode.type === 'ticoon' ? otherNode :
+                    trilovationNode?.type === 'ticoon' ? trilovationNode : null;
+
+  console.log('Raw Node Data:', {
+    sourceNodeData,
+    targetNodeData
+  });
+
+  console.log('Connection Modal State:', {
+    sourceNode: {
+      type: sourceNodeData.type,
+      userId: sourceNodeData.userId,
+      trilovationId: sourceNodeData.trilovationId
+    },
+    targetNode: {
+      type: targetNodeData.type,
+      userId: targetNodeData.userId,
+      trilovationId: targetNodeData.trilovationId
+    },
+    trilovationNode: trilovationNode ? {
+      type: trilovationNode.type,
+      trilovationId: trilovationNode.trilovationId,
+      userId: trilovationNode.userId
+    } : null,
+    otherNode: {
+      type: otherNode.type,
+      userId: otherNode.userId
+    },
+    investorNode: investorNode ? {
+      type: investorNode.type,
+      userId: investorNode.userId
+    } : null,
+    ticoonNode: ticoonNode ? {
+      type: ticoonNode.type,
+      userId: ticoonNode.userId
+    } : null
+  });
+
+  // Fix connection type checks
+  const isTicoonToTrilovation = Boolean(ticoonNode && trilovationNode?.trilovationId);
+  const isInvestorToTrilovation = Boolean(investorNode && trilovationNode?.trilovationId);
+
+  // Get the correct user ID based on the node type
+  const userId = isInvestorToTrilovation ? investorNode?.userId :
+                isTicoonToTrilovation ? ticoonNode?.userId :
+                undefined;
+
+  console.log('Connection Types:', {
+    isTicoonToTrilovation,
+    isInvestorToTrilovation,
+    userId,
+    trilovationId: trilovationNode?.trilovationId,
+    investorNodeId: investorNode?.userId,
+    ticoonNodeId: ticoonNode?.userId
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
+    console.log('Form Submit Started:', {
+      isTicoonToTrilovation,
+      isInvestorToTrilovation,
+      userId,
+      trilovationId: trilovationNode?.trilovationId,
+      investmentAmount: isInvestorToTrilovation ? investmentAmount : null,
+      ownershipPercentage: isTicoonToTrilovation ? ownershipPercentage : null
+    });
+
+    if (!userId || !trilovationNode?.trilovationId) {
+      console.error('Missing required IDs:', { userId, trilovationId: trilovationNode?.trilovationId });
+      alert('Missing required connection information. Please try again.');
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
-      if (isTicoonToTrilovation && sourceNodeData.userId && targetNodeData.trilovationId) {
+      if (isTicoonToTrilovation) {
+        console.log('Attempting TiCoon-Trilovation connection');
         // Create TiCoon-Trilovation relationship
         const { error: relationshipError } = await supabase
           .from('ticoon_trilovations')
           .insert({
-            ticoon_id: sourceNodeData.userId,
-            trilovation_id: targetNodeData.trilovationId,
+            ticoon_id: userId,
+            trilovation_id: trilovationNode.trilovationId,
             ownership_percentage: parseFloat(ownershipPercentage)
           });
 
+        console.log('TiCoon connection result:', { error: relationshipError });
         if (relationshipError) throw relationshipError;
-      } else if (isTrilovationToInvestor && targetNodeData.userId && sourceNodeData.trilovationId) {
+      } else if (isInvestorToTrilovation) {
+        console.log('Attempting Investment connection');
         const investmentValue = parseFloat(investmentAmount);
+        
+        console.log('Making investment:', {
+          investorId: userId,
+          trilovationId: trilovationNode.trilovationId,
+          amount: investmentValue
+        });
         
         // Make investment
         const { error: investmentError } = await supabase.rpc('make_investment', {
-          p_investor_id: targetNodeData.userId,
-          p_trilovation_id: sourceNodeData.trilovationId,
+          p_investor_id: userId,
+          p_trilovation_id: trilovationNode.trilovationId,
           p_amount: investmentValue
         });
 
+        console.log('Investment result:', { error: investmentError });
+
         if (investmentError) throw investmentError;
+      } else {
+        console.log('No valid connection type matched:', {
+          isTicoonToTrilovation,
+          isInvestorToTrilovation,
+          userId,
+          trilovationId: trilovationNode?.trilovationId
+        });
+        throw new Error('Invalid connection type');
       }
 
       onSuccess();

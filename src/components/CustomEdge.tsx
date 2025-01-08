@@ -121,16 +121,6 @@ export function CustomEdge({
   // Get the appropriate button label based on the edge type
   const buttonLabel = isTicoonToTrilovation ? 'Inject $$ >' : '< Inject $$';
 
-  console.log('Rendering CustomEdge:', { 
-    isTrilovationToInvestor,
-    isTicoonToTrilovation,
-    trilovationId: data?.trilovationId,
-    investorId: data?.investorId,
-    userId: data?.userId,
-    sourceType: data?.sourceType,
-    targetType: data?.targetType
-  });
-
   return (
     <>
       <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />

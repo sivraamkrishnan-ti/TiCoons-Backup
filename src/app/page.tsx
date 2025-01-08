@@ -20,7 +20,7 @@ interface NodeData {
   subLabel?: string;
   runway?: number;
   totalCash?: number;
-  weeklyCost?: number;
+  dailyCost?: number;
   weeklyRevenue?: number;
   onSuccess?: () => void;
   [key: string]: string | number | boolean | undefined | (() => void);
@@ -112,11 +112,11 @@ export default function Home() {
 
       // Sort users by capital in descending order
       const ticoons = users
-        .filter(u => u.role === 'ticoon' || u.role === 'both')
+        .filter(u => (u.role === 'ticoon' || u.role === 'both') && u.role !== 'watcher')
         .sort((a, b) => b.capital - a.capital);
 
       const investors = users
-        .filter(u => u.role === 'investor' || u.role === 'both')
+        .filter(u => (u.role === 'investor' || u.role === 'both') && u.role !== 'watcher')
         .sort((a, b) => b.capital - a.capital);
 
       // Sort trilovations by current_funds in ascending order
@@ -127,7 +127,9 @@ export default function Home() {
       const trilovationStartX = 500;
       const investorStartX = 1050;
       const startY = 100;
-      const verticalGap = 200;
+      const ticoonVerticalGap = 150;
+      const trilovationVerticalGap = 200;
+      const investorVerticalGap = 150;
 
       // Create nodes
       const newNodes: Node<NodeData>[] = [];
@@ -138,12 +140,12 @@ export default function Home() {
         newNodes.push({
           id: `ticoon-${ticoon.id}`,
           type: 'custom',
-          position: { x: ticoonStartX, y: startY + index * verticalGap },
+          position: { x: ticoonStartX, y: startY + index * ticoonVerticalGap },
           data: {
             type: 'ticoon',
             label: `👨 ${ticoon.full_name}`,
             capital: ticoon.capital,
-            userId: user.id === ticoon.id ? ticoon.id : undefined,
+            userId: ticoon.id,
             onSuccess: loadData
           }
         });
@@ -155,14 +157,14 @@ export default function Home() {
         return {
           id: `trilovation-${trilovation.id}`,
           type: 'custom',
-          position: { x: trilovationStartX, y: startY + index * verticalGap },
+          position: { x: trilovationStartX, y: startY + index * trilovationVerticalGap },
           data: {
             type: 'trilovation' as const,
             label: trilovation.name,
             subLabel: trilovation.description || undefined,
             runway,
             totalCash: trilovation.current_funds,
-            weeklyCost: trilovation.weekly_cost,
+            dailyCost: trilovation.daily_cost,
             trilovationId: trilovation.id,
             onSuccess: loadData
           }
@@ -178,12 +180,12 @@ export default function Home() {
         newNodes.push({
           id: `investor-${investor.id}`,
           type: 'custom',
-          position: { x: investorStartX, y: startY + index * verticalGap },
+          position: { x: investorStartX, y: startY + index * investorVerticalGap },
           data: {
             type: 'investor',
             label: `💰 ${investor.full_name}`,
             capital: investor.capital,
-            userId: user.id === investor.id ? investor.id : undefined,
+            userId: investor.id,
             onSuccess: loadData
           }
         });
@@ -222,6 +224,7 @@ export default function Home() {
             targetType: 'investor',
             trilovationId: investment.trilovation_id,
             investorId: investment.investor_id,
+            userId: investment.investor_id,
             onSuccess: loadData
           },
           style: { 
@@ -259,6 +262,11 @@ export default function Home() {
     
     if (!sourceNode || !targetNode) return;
 
+    // Get the investor ID from the node ID if it's an investor node
+    const investorId = targetNode.data.type === 'investor' ? targetNode.id.replace('investor-', '') : 
+                      sourceNode.data.type === 'investor' ? sourceNode.id.replace('investor-', '') : 
+                      undefined;
+
     // Only allow valid connections
     const isValidConnection = (
       // TiCoon -> Trilovation
@@ -271,8 +279,14 @@ export default function Home() {
 
     // Store the connection details and open the modal
     setPendingConnection({
-      sourceNodeData: sourceNode.data,
-      targetNodeData: targetNode.data
+      sourceNodeData: {
+        ...sourceNode.data,
+        userId: sourceNode.data.type === 'investor' ? investorId : sourceNode.data.userId
+      },
+      targetNodeData: {
+        ...targetNode.data,
+        userId: targetNode.data.type === 'investor' ? investorId : targetNode.data.userId
+      }
     });
     setIsConnectionModalOpen(true);
   }, [nodes]);

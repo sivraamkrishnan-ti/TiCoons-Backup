@@ -10,7 +10,7 @@ begin
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
-    'both',  -- Default role
+    'watcher',  -- Default role is now watcher
     10000    -- Default starting capital
   );
   return new;

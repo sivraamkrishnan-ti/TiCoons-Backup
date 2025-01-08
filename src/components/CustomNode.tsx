@@ -1,6 +1,8 @@
 import { Handle, Position } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 
+const RUNWAY_WARNING_THRESHOLD = 7;
+
 interface CustomNodeProps {
   data: {
     type: 'ticoon' | 'trilovation' | 'investor';
@@ -9,16 +11,14 @@ interface CustomNodeProps {
     runway?: number;
     capital?: number;
     totalCash?: number;
-    weeklyCost?: number;
+    dailyCost?: number;
     weeklyRevenue?: number;
   };
 }
 
 export function CustomNode({ data }: CustomNodeProps) {
-  const { type, label, subLabel, runway, capital, totalCash, weeklyCost, weeklyRevenue } = data;
+  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue } = data;
   
-  console.log('CustomNode rendering:', { type, label, data });
-
   return (
     <div
       className={cn(
@@ -41,7 +41,8 @@ export function CustomNode({ data }: CustomNodeProps) {
         <Handle 
           type="source" 
           position={Position.Right} 
-          className="w-2 h-2 !bg-[#1b264f]"
+          className="!w-4 !h-4 !-right-4 !bg-[#1b264f] !border-4 !border-white !shadow-lg !rounded-full"
+          style={{ transform: 'translateX(0)' }}
         />
       )}
       {type === 'trilovation' && (
@@ -49,12 +50,14 @@ export function CustomNode({ data }: CustomNodeProps) {
           <Handle 
             type="target" 
             position={Position.Left} 
-            className="w-2 h-2 !bg-[#274690]" 
+            className="!w-4 !h-4 !-left-4 !bg-[#274690] !border-4 !border-white !shadow-lg !rounded-full"
+            style={{ transform: 'translateX(0)' }}
           />
           <Handle 
             type="source" 
             position={Position.Right} 
-            className="w-2 h-2 !bg-[#576ca8]" 
+            className="!w-4 !h-4 !-right-4 !bg-[#576ca8] !border-4 !border-white !shadow-lg !rounded-full"
+            style={{ transform: 'translateX(0)' }}
           />
         </>
       )}
@@ -62,7 +65,8 @@ export function CustomNode({ data }: CustomNodeProps) {
         <Handle 
           type="target" 
           position={Position.Left} 
-          className="w-2 h-2 !bg-[#576ca8]" 
+          className="!w-4 !h-4 !-left-4 !bg-[#576ca8] !border-4 !border-white !shadow-lg !rounded-full"
+          style={{ transform: 'translateX(0)' }}
         />
       )}
 
@@ -109,10 +113,10 @@ export function CustomNode({ data }: CustomNodeProps) {
                   'font-medium',
                   runway === 0 && 'text-red-600',
                   runway === 1 && 'text-red-600',
-                  runway > 1 && runway <= 2 && 'text-amber-600',
-                  runway > 2 && 'text-emerald-600'
+                  runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && 'text-amber-600',
+                  runway > RUNWAY_WARNING_THRESHOLD && 'text-emerald-600'
                 )}>
-                  {runway === 0 ? 'No runway' : `${runway} weeks`}
+                  {runway === 0 ? 'No runway' : `${runway} days`}
                 </span>
               </div>
               <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
@@ -121,11 +125,11 @@ export function CustomNode({ data }: CustomNodeProps) {
                     'h-full rounded-full transition-all',
                     runway === 0 && 'bg-red-500 w-full opacity-20',
                     runway === 1 && 'bg-red-500',
-                    runway > 1 && runway <= 2 && 'bg-amber-500',
-                    runway > 2 && 'bg-emerald-500'
+                    runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && 'bg-amber-500',
+                    runway > RUNWAY_WARNING_THRESHOLD && 'bg-emerald-500'
                   )}
                   style={{ 
-                    width: runway === 0 ? '100%' : `${Math.min((runway / 4) * 100, 100)}%`
+                    width: runway === 0 ? '100%' : `${Math.min((runway / 30) * 100, 100)}%`
                   }}
                 />
               </div>
@@ -138,10 +142,10 @@ export function CustomNode({ data }: CustomNodeProps) {
               <button className="text-sm px-2 py-1.5 bg-[#274690]/10 text-[#274690] rounded-md hover:bg-[#274690]/20 transition-colors whitespace-nowrap">
                 Record
               </button>
-              {weeklyCost !== undefined && (
+              {dailyCost !== undefined && (
                 <div className="flex items-center gap-1 text-red-500 text-sm">
                   <span>↓</span>
-                  <span>${weeklyCost.toLocaleString()}/w</span>
+                  <span>${dailyCost.toLocaleString()}/d</span>
                 </div>
               )}
               {weeklyRevenue !== undefined && (

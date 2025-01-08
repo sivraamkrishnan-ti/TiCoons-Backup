@@ -3,7 +3,9 @@ CREATE OR REPLACE FUNCTION make_investment(
     p_investor_id UUID,
     p_trilovation_id UUID,
     p_amount DECIMAL
-) RETURNS void AS $$
+) RETURNS void
+SECURITY DEFINER
+AS $$
 DECLARE
     v_investor_capital DECIMAL;
 BEGIN
