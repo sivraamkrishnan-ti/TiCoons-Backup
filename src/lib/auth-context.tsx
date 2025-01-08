@@ -21,7 +21,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [dbUser, setDBUser] = useState<DBUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -38,50 +37,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         if (error) {
           console.error('AuthProvider: Error fetching DB user:', error);
+          if (mounted) {
+            setDBUser(null);
+            setLoading(false);
+          }
           return null;
         }
         
         console.log('AuthProvider: Successfully fetched DB user:', dbUser);
         if (mounted) {
           setDBUser(dbUser);
+          setLoading(false);
         }
         return dbUser;
       } catch (error) {
         console.error('AuthProvider: Unexpected error fetching DB user:', error);
+        if (mounted) {
+          setDBUser(null);
+          setLoading(false);
+        }
         return null;
       }
     };
 
-    const initialize = async () => {
-      try {
-        setLoading(true);
-        const { data: { session }, error } = await supabase.auth.getSession();
-        console.log('AuthProvider: Got session:', session, 'Error:', error);
+    // Initialize auth state
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      console.log('AuthProvider: Got session:', session, 'Error:', error);
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        if (session?.user) {
-          console.log('AuthProvider: Found user in session:', session.user);
-          setUser(session.user);
-          await fetchDBUser(session.user.id);
-        } else {
-          console.log('AuthProvider: No user in session');
-          setUser(null);
-          setDBUser(null);
-        }
-      } catch (error) {
-        console.error('AuthProvider: Error during initialization:', error);
-      } finally {
-        if (mounted) {
-          setLoading(false);
-          setInitialized(true);
-          console.log('AuthProvider: Initialization complete');
-        }
+      if (session?.user) {
+        console.log('AuthProvider: Found user in session:', session.user);
+        setUser(session.user);
+        fetchDBUser(session.user.id);
+      } else {
+        console.log('AuthProvider: No user in session');
+        setUser(null);
+        setDBUser(null);
+        setLoading(false);
       }
-    };
+    });
 
-    initialize();
-
+    // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         console.log('AuthProvider: Auth state changed:', event, session);
@@ -90,18 +87,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setLoading(true);
         
-        try {
-          if (session?.user) {
-            setUser(session.user);
-            await fetchDBUser(session.user.id);
-          } else {
-            setUser(null);
-            setDBUser(null);
-          }
-        } finally {
-          if (mounted) {
-            setLoading(false);
-          }
+        if (session?.user) {
+          setUser(session.user);
+          await fetchDBUser(session.user.id);
+        } else {
+          setUser(null);
+          setDBUser(null);
+          setLoading(false);
         }
       }
     );
@@ -127,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   };
 
-  console.log('AuthProvider: Rendering with state:', { user, dbUser, loading, initialized });
+  console.log('AuthProvider: Rendering with state:', { user, dbUser, loading });
 
   return (
     <AuthContext.Provider

@@ -44,6 +44,7 @@ export default function Home() {
     targetNodeData: NodeData;
   } | null>(null);
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
+  const [isDataLoading, setIsDataLoading] = useState(false);
 
   useEffect(() => {
     console.log('Home: Auth state changed:', { user, dbUser, loading });
@@ -62,17 +63,27 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
-    if (!user || !dbUser) {
-      console.log('LoadData: Missing user data:', { user, dbUser });
+    const authState = {
+      hasUser: !!user,
+      hasDbUser: !!dbUser,
+      loading
+    };
+    console.log('Page: Running loadData effect, auth state:', authState);
+
+    if (loading) {
+      console.log('LoadData: Still loading auth state');
       return;
     }
-    
-    console.log('LoadData: Starting data fetch for user:', { 
-      userId: user.id, 
-      userRole: dbUser.role 
-    });
-    
+
+    if (!user || !dbUser) {
+      console.log('LoadData: Missing user data:', { user, dbUser });
+      setNodes([]);
+      setEdges([]);
+      return;
+    }
+
     try {
+      setIsDataLoading(true);
       // Fetch all data
       const [
         usersResponse,
@@ -239,6 +250,8 @@ export default function Home() {
       setEdges(newEdges);
     } catch (error) {
       console.error('LoadData: Unexpected error:', error);
+    } finally {
+      setIsDataLoading(false);
     }
   }, [user, dbUser]);
 
