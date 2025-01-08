@@ -23,11 +23,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const fetchDBUser = async (userId: string) => {
-    const { data: dbUser } = await supabase
+    console.log('AuthProvider: Fetching DB user for:', userId);
+    const { data: dbUser, error } = await supabase
       .from('users')
       .select('*')
       .eq('id', userId)
       .single();
+    
+    if (error) {
+      console.error('AuthProvider: Error fetching DB user:', error);
+    } else {
+      console.log('AuthProvider: Successfully fetched DB user:', dbUser);
+    }
     
     setDBUser(dbUser);
     setLoading(false);
