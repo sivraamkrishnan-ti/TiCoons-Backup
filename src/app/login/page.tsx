@@ -1,20 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth-context';
+import { Auth } from "@supabase/auth-ui-react";
+import { ThemeSupa } from "@supabase/auth-ui-shared";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
-  const { user, dbUser, loading, signInWithGoogle } = useAuth();
-  const router = useRouter();
+  const { loading } = useAuth();
 
-  useEffect(() => {
-    // Only redirect if we have both auth user and db user
-    if (!loading && user && dbUser) {
-      router.push('/');
-    }
-  }, [user, dbUser, loading, router]);
-
+  // Show loading state while checking auth
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -23,14 +17,9 @@ export default function LoginPage() {
     );
   }
 
-  // Don't show login page if we're authenticated
-  if (user && dbUser) {
-    return null;
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8">
+      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
             Welcome to TiCoons
@@ -39,14 +28,19 @@ export default function LoginPage() {
             Sign in to manage your Trilovations
           </p>
         </div>
-        <div className="mt-8 space-y-6">
-          <button
-            onClick={signInWithGoogle}
-            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-          >
-            Sign in with Google
-          </button>
-        </div>
+        <Auth
+          supabaseClient={supabase}
+          appearance={{ 
+            theme: ThemeSupa,
+            style: {
+              button: { background: 'rgb(59 130 246)', color: 'white' },
+              anchor: { color: 'rgb(59 130 246)' }
+            }
+          }}
+          theme="light"
+          providers={["google"]}
+          redirectTo={`${window.location.origin}/auth/callback`}
+        />
       </div>
     </div>
   );

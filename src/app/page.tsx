@@ -8,8 +8,8 @@ import { CustomEdge } from '@/components/CustomEdge';
 import { Header } from '@/components/Header';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
 import { ConnectionModal } from '@/components/ConnectionModal';
+import ProtectedRoute from '@/components/ProtectedRoute';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -36,7 +36,6 @@ const edgeTypes = {
 
 export default function Home() {
   const { user, dbUser, loading } = useAuth();
-  const router = useRouter();
   const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [pendingConnection, setPendingConnection] = useState<{
@@ -46,15 +45,6 @@ export default function Home() {
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(false);
 
-  useEffect(() => {
-    console.log('Home: Auth state changed:', { user, dbUser, loading });
-    
-    if (!loading && !user) {
-      console.log('Home: No user, redirecting to login');
-      router.push('/login');
-    }
-  }, [user, dbUser, loading, router]);
-
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway', {
       trilovation_id: trilovationId
@@ -63,13 +53,6 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
-    const authState = {
-      hasUser: !!user,
-      hasDbUser: !!dbUser,
-      loading
-    };
-    console.log('Page: Running loadData effect, auth state:', authState);
-
     if (loading) {
       console.log('LoadData: Still loading auth state');
       return;
@@ -96,13 +79,6 @@ export default function Home() {
         supabase.from('ticoon_trilovations').select('*'),
         supabase.from('investments').select('*')
       ]);
-
-      console.log('LoadData: Raw responses:', {
-        users: usersResponse,
-        trilovations: trilovationsResponse,
-        ticoonTrilovations: ticoonTrilovationsResponse,
-        investments: investmentsResponse
-      });
 
       // Destructure data and errors
       const { data: users, error: usersError } = usersResponse;
@@ -253,20 +229,11 @@ export default function Home() {
     } finally {
       setIsDataLoading(false);
     }
-  }, [user, dbUser]);
+  }, [user, dbUser, loading]);
 
   useEffect(() => {
-    console.log('Page: Running loadData effect, auth state:', { 
-      hasUser: !!user, 
-      hasDbUser: !!dbUser, 
-      loading 
-    });
     loadData();
-  }, [loadData, user, dbUser]);
-
-  useEffect(() => {
-    console.log('Current nodes and edges:', { nodes, edges });
-  }, [nodes, edges]);
+  }, [loadData]);
 
   const onConnect = useCallback((connection: Connection) => {
     // Extract node types from the connection
@@ -304,68 +271,56 @@ export default function Home() {
     setIsConnectionModalOpen(true);
   }, [nodes]);
 
-  if (loading) {
-    console.log('Home: Loading...');
-    return (
-      <div className="h-full w-full flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
-      </div>
-    );
-  }
-
-  if (!user || !dbUser) {
-    console.log('Home: Missing user data, rendering null');
-    return null;
-  }
-
   return (
-    <div className="flex flex-col h-screen">
-      <Header user={dbUser} />
-      <main className="flex-1 pt-14">
-        {isDataLoading ? (
-          <div className="h-full w-full flex items-center justify-center">
-            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
-          </div>
-        ) : (
-          <ReactFlowProvider>
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              fitView
-              minZoom={0.2}
-              maxZoom={1.5}
-              className="bg-slate-50"
-              defaultEdgeOptions={{
-                type: 'custom'
-              }}
-              onConnect={onConnect}
-              fitViewOptions={{
-                padding: 0.2,
-                includeHiddenNodes: true
-              }}
-              defaultViewport={{
-                x: 0,
-                y: 0,
-                zoom: 0.8
-              }}
-            />
-            <Background />
-            <Controls />
-          </ReactFlowProvider>
-        )}
+    <ProtectedRoute>
+      <div className="flex flex-col h-screen">
+        {dbUser && <Header user={dbUser} />}
+        <main className="flex-1 pt-14">
+          {isDataLoading ? (
+            <div className="h-full w-full flex items-center justify-center">
+              <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
+            </div>
+          ) : (
+            <ReactFlowProvider>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                fitView
+                minZoom={0.2}
+                maxZoom={1.5}
+                className="bg-slate-50"
+                defaultEdgeOptions={{
+                  type: 'custom'
+                }}
+                onConnect={onConnect}
+                fitViewOptions={{
+                  padding: 0.2,
+                  includeHiddenNodes: true
+                }}
+                defaultViewport={{
+                  x: 0,
+                  y: 0,
+                  zoom: 0.8
+                }}
+              />
+              <Background />
+              <Controls />
+            </ReactFlowProvider>
+          )}
 
-        {pendingConnection && (
-          <ConnectionModal
-            sourceNodeData={pendingConnection.sourceNodeData}
-            targetNodeData={pendingConnection.targetNodeData}
-            isOpen={isConnectionModalOpen}
-            onOpenChange={setIsConnectionModalOpen}
-            onSuccess={loadData}
-          />
-        )}
-      </main>
-    </div>
+          {pendingConnection && (
+            <ConnectionModal
+              sourceNodeData={pendingConnection.sourceNodeData}
+              targetNodeData={pendingConnection.targetNodeData}
+              isOpen={isConnectionModalOpen}
+              onOpenChange={setIsConnectionModalOpen}
+              onSuccess={loadData}
+            />
+          )}
+        </main>
+      </div>
+    </ProtectedRoute>
   );
 }
