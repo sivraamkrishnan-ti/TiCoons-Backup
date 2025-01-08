@@ -23,35 +23,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
 
-  const fetchDBUser = async (userId: string) => {
-    console.log('AuthProvider: Fetching DB user for:', userId);
-    try {
-      const { data: dbUser, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single();
-      
-      if (error) {
-        console.error('AuthProvider: Error fetching DB user:', error);
-        return null;
-      }
-      
-      console.log('AuthProvider: Successfully fetched DB user:', dbUser);
-      setDBUser(dbUser);
-      return dbUser;
-    } catch (error) {
-      console.error('AuthProvider: Unexpected error fetching DB user:', error);
-      return null;
-    }
-  };
-
   useEffect(() => {
     let mounted = true;
     console.log('AuthProvider: Starting initialization');
 
+    const fetchDBUser = async (userId: string) => {
+      console.log('AuthProvider: Fetching DB user for:', userId);
+      try {
+        const { data: dbUser, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', userId)
+          .single();
+        
+        if (error) {
+          console.error('AuthProvider: Error fetching DB user:', error);
+          return null;
+        }
+        
+        console.log('AuthProvider: Successfully fetched DB user:', dbUser);
+        if (mounted) {
+          setDBUser(dbUser);
+        }
+        return dbUser;
+      } catch (error) {
+        console.error('AuthProvider: Unexpected error fetching DB user:', error);
+        return null;
+      }
+    };
+
     const initialize = async () => {
       try {
+        setLoading(true);
         const { data: { session }, error } = await supabase.auth.getSession();
         console.log('AuthProvider: Got session:', session, 'Error:', error);
 
@@ -85,12 +88,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         if (!mounted) return;
 
-        if (session?.user) {
-          setUser(session.user);
-          await fetchDBUser(session.user.id);
-        } else {
-          setUser(null);
-          setDBUser(null);
+        setLoading(true);
+        
+        try {
+          if (session?.user) {
+            setUser(session.user);
+            await fetchDBUser(session.user.id);
+          } else {
+            setUser(null);
+            setDBUser(null);
+          }
+        } finally {
+          if (mounted) {
+            setLoading(false);
+          }
         }
       }
     );
@@ -102,33 +113,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithGoogle = async () => {
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        queryParams: {
-          access_type: 'offline',
-          prompt: 'consent',
-        },
-      },
+        redirectTo: `${window.location.origin}/auth/callback`
+      }
     });
+    if (error) throw error;
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-  };
-
-  const value = {
-    user,
-    dbUser,
-    loading: loading || !initialized,
-    signInWithGoogle,
-    signOut
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   console.log('AuthProvider: Rendering with state:', { user, dbUser, loading, initialized });
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{
+        user,
+        dbUser,
+        loading,
+        signInWithGoogle,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

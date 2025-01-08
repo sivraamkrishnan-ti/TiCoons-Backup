@@ -6,10 +6,10 @@ INSERT INTO users (id, email, full_name, role, capital) VALUES
   ('00000000-0000-0000-0000-000000000004', 'carol@trilogy.com', 'Carol Williams', 'both', 25000);
 
 -- Insert sample trilovations
-INSERT INTO trilovations (id, name, description, weekly_cost, current_funds, total_revenue) VALUES
-  ('00000000-0000-0000-0000-000000000101', 'AI Assistant', 'An AI-powered personal assistant for productivity', 1000, 10000, 2000),
-  ('00000000-0000-0000-0000-000000000102', 'Smart Home Hub', 'Central control system for home automation', 800, 8000, 1500),
-  ('00000000-0000-0000-0000-000000000103', 'Health Monitor', 'Wearable device for health tracking', 1200, 15000, 3000);
+INSERT INTO trilovations (id, name, description, daily_cost, current_funds, total_revenue) VALUES
+  ('00000000-0000-0000-0000-000000000101', 'AI Assistant', 'An AI-powered personal assistant for productivity', 142.86, 10000, 2000),
+  ('00000000-0000-0000-0000-000000000102', 'Smart Home Hub', 'Central control system for home automation', 114.29, 8000, 1500),
+  ('00000000-0000-0000-0000-000000000103', 'Health Monitor', 'Wearable device for health tracking', 171.43, 15000, 3000);
 
 -- Connect TiCoons to their Trilovations
 INSERT INTO ticoon_trilovations (ticoon_id, trilovation_id, ownership_percentage) VALUES
