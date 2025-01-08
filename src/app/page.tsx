@@ -6,28 +6,26 @@ import '@xyflow/react/dist/style.css';
 import { CustomNode } from '@/components/CustomNode';
 import { Header } from '@/components/Header';
 import { supabase } from '@/lib/supabase';
-import type { Database } from '@/lib/supabase';
-
-type User = Database['public']['Tables']['users']['Row'];
+import { useAuth } from '@/lib/auth-context';
+import { useRouter } from 'next/navigation';
 
 const nodeTypes = {
   custom: CustomNode,
 };
 
-// Mock current user for development
-const MOCK_USER: User = {
-  id: '00000000-0000-0000-0000-000000000001',
-  email: 'demo@example.com',
-  full_name: 'Demo User',
-  role: 'both',
-  capital: 10000,
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-};
-
 export default function Home() {
+  const { user, dbUser, loading } = useAuth();
+  const router = useRouter();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+
+  useEffect(() => {
+    // Only redirect if we're done loading and there's no user data
+    if (!loading && !user) {
+      router.push('/login');
+      return;
+    }
+  }, [user, loading, router]);
 
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway', {
@@ -37,6 +35,8 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
+    if (!user) return;
+    
     console.log('Loading data...');
     // Fetch all data
     const [
@@ -87,7 +87,7 @@ export default function Home() {
           type: 'ticoon',
           label: `👨‍💼 ${ticoon.full_name}`,
           capital: ticoon.capital,
-          userId: MOCK_USER.id === ticoon.id ? ticoon.id : undefined,
+          userId: user.id === ticoon.id ? ticoon.id : undefined,
           onSuccess: loadData
         }
       });
@@ -103,7 +103,7 @@ export default function Home() {
     trilovations.forEach((trilovation, index) => {
       // Find the TiCoon who owns this Trilovation
       const ownership = ticoonTrilovations.find(tt => tt.trilovation_id === trilovation.id);
-      const isOwnedByCurrentUser = ownership?.ticoon_id === MOCK_USER.id;
+      const isOwnedByCurrentUser = ownership?.ticoon_id === user.id;
 
       newNodes.push({
         id: `trilovation-${trilovation.id}`,
@@ -117,7 +117,7 @@ export default function Home() {
           totalCash: trilovation.current_funds,
           weeklyCost: trilovation.weekly_cost,
           weeklyRevenue: trilovation.total_revenue / 52, // Approximating weekly revenue from annual
-          userId: isOwnedByCurrentUser ? MOCK_USER.id : undefined,
+          userId: isOwnedByCurrentUser ? user.id : undefined,
           trilovationId: trilovation.id,
           onSuccess: loadData
         }
@@ -137,7 +137,7 @@ export default function Home() {
           type: 'investor',
           label: `💰 ${investor.full_name}`,
           capital: investor.capital,
-          userId: MOCK_USER.id === investor.id ? investor.id : undefined,
+          userId: user.id === investor.id ? investor.id : undefined,
           onSuccess: loadData
         }
       });
@@ -175,7 +175,7 @@ export default function Home() {
 
     setNodes(newNodes);
     setEdges(newEdges);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     loadData();
@@ -250,9 +250,21 @@ export default function Home() {
     console.log('Current nodes and edges:', { nodes, edges });
   }, [nodes, edges]);
 
+  if (loading) {
+    return (
+      <div className="h-full w-full flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
+      </div>
+    );
+  }
+
+  if (!user || !dbUser) {
+    return null;
+  }
+
   return (
     <div className="flex flex-col h-screen">
-      <Header user={MOCK_USER} />
+      <Header user={dbUser} />
       <main className="flex-1 pt-14">
         <ReactFlowProvider>
           <ReactFlow
