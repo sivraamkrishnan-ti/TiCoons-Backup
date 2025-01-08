@@ -26,7 +26,9 @@ export function CustomNode({ data }: CustomNodeProps) {
         type === 'trilovation' ? 'rounded-2xl w-[400px] h-[180px]' : 'rounded-full w-[240px] h-[100px]',
         type === 'ticoon' && 'border-[#1b264f]/10 bg-[hsl(227,49%,97%)]',
         type === 'trilovation' && 'border-[#274690]/10 bg-[hsl(222,57%,97%)]',
-        type === 'investor' && 'border-[#576ca8]/10 bg-[hsl(224,32%,97%)]'
+        type === 'investor' && 'border-[#576ca8]/10 bg-[hsl(224,32%,97%)]',
+        runway === 0 && 'border-2 border-red-500/50',
+        runway === 1 && 'border-2 border-amber-500/50'
       )}
     >
       {type === 'trilovation' && totalCash !== undefined && (

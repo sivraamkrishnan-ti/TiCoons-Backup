@@ -180,26 +180,69 @@ export default function Home() {
   useEffect(() => {
     loadData();
 
-    // Set up real-time subscriptions
+    // Set up real-time subscriptions with typed payloads
     const trilovationsSubscription = supabase
       .channel('trilovations-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trilovations' }, loadData)
-      .subscribe();
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'trilovations' },
+        (payload) => {
+          console.log('Trilovation change detected:', payload);
+          loadData();
+        }
+      )
+      .subscribe((status) => {
+        console.log('Trilovations subscription status:', status);
+      });
 
     const investmentsSubscription = supabase
       .channel('investments-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'investments' }, loadData)
-      .subscribe();
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'investments' },
+        (payload) => {
+          console.log('Investment change detected:', payload);
+          loadData();
+        }
+      )
+      .subscribe((status) => {
+        console.log('Investments subscription status:', status);
+      });
 
     const ticoonTrilovationsSubscription = supabase
       .channel('ticoon-trilovations-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticoon_trilovations' }, loadData)
-      .subscribe();
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ticoon_trilovations' },
+        (payload) => {
+          console.log('TiCoon-Trilovation change detected:', payload);
+          loadData();
+        }
+      )
+      .subscribe((status) => {
+        console.log('TiCoon-Trilovations subscription status:', status);
+      });
+
+    const revenueEntriesSubscription = supabase
+      .channel('revenue-entries-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'revenue_entries' },
+        (payload) => {
+          console.log('Revenue entry change detected:', payload);
+          loadData();
+        }
+      )
+      .subscribe((status) => {
+        console.log('Revenue entries subscription status:', status);
+      });
 
     return () => {
+      console.log('Cleaning up subscriptions...');
       trilovationsSubscription.unsubscribe();
       investmentsSubscription.unsubscribe();
       ticoonTrilovationsSubscription.unsubscribe();
+      revenueEntriesSubscription.unsubscribe();
     };
   }, [loadData]);
 

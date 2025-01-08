@@ -1,13 +1,17 @@
 tasks:
   - name: Install Dependencies & Start Dev Server
-    init: |
+    command: |
       npm install
       wget https://github.com/supabase/cli/releases/download/v2.2.1/supabase_2.2.1_linux_amd64.deb
       sudo dpkg -i supabase_2.2.1_linux_amd64.deb 
       rm supabase_2.2.1_linux_amd64.deb 
-      supabase init
-    command: |
-      npm run dev && gp sync-done supabase
+      if [ ! -f "supabase/config.toml" ]; then
+        supabase init
+      else
+        echo "Supabase project already initialized. Skipping initialization."
+      fi      
+      gp sync-done supabase
+      npm run dev
       
 
   - name: Start Supabase
