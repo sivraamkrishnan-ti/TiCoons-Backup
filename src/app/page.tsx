@@ -322,33 +322,39 @@ export default function Home() {
     <div className="flex flex-col h-screen">
       <Header user={dbUser} />
       <main className="flex-1 pt-14">
-        <ReactFlowProvider>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            fitView
-            minZoom={0.2}
-            maxZoom={1.5}
-            className="bg-slate-50"
-            defaultEdgeOptions={{
-              type: 'custom'
-            }}
-            onConnect={onConnect}
-            fitViewOptions={{
-              padding: 0.2,
-              includeHiddenNodes: true
-            }}
-            defaultViewport={{
-              x: 0,
-              y: 0,
-              zoom: 0.8
-            }}
-          />
-          <Background />
-          <Controls />
-        </ReactFlowProvider>
+        {isDataLoading ? (
+          <div className="h-full w-full flex items-center justify-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
+          </div>
+        ) : (
+          <ReactFlowProvider>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              fitView
+              minZoom={0.2}
+              maxZoom={1.5}
+              className="bg-slate-50"
+              defaultEdgeOptions={{
+                type: 'custom'
+              }}
+              onConnect={onConnect}
+              fitViewOptions={{
+                padding: 0.2,
+                includeHiddenNodes: true
+              }}
+              defaultViewport={{
+                x: 0,
+                y: 0,
+                zoom: 0.8
+              }}
+            />
+            <Background />
+            <Controls />
+          </ReactFlowProvider>
+        )}
 
         {pendingConnection && (
           <ConnectionModal
