@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { useProfile } from '@/lib/hooks/useProfile';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -35,7 +36,8 @@ const edgeTypes = {
 };
 
 export default function Home() {
-  const { user, dbUser, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { dbUser, loading: profileLoading } = useProfile();
   const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [pendingConnection, setPendingConnection] = useState<{
@@ -53,7 +55,7 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
-    if (loading) {
+    if (authLoading || profileLoading) {
       console.log('LoadData: Still loading auth state..');
       return;
     }
@@ -229,7 +231,7 @@ export default function Home() {
     } finally {
       setIsDataLoading(false);
     }
-  }, [user, dbUser, loading]);
+  }, [user, dbUser, authLoading, profileLoading]);
 
   useEffect(() => {
     loadData();

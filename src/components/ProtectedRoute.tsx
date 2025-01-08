@@ -1,26 +1,24 @@
 'use client';
 
-import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth-context';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, dbUser, loading } = useAuth();
   const router = useRouter();
+  const { user, loading } = useAuth();
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace('/login');
+      router.push('/login');
     }
   }, [user, loading, router]);
 
-  if (loading || !user || !dbUser) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
-      </div>
-    );
+  if (loading) {
+    return <div className="h-full w-full flex items-center justify-center">
+      <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
+    </div>;
   }
 
-  return <>{children}</>;
+  return user ? <>{children}</> : null;
 } 

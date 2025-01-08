@@ -39,7 +39,6 @@ export default function LoginPage() {
           }}
           theme="light"
           providers={["google"]}
-          redirectTo={`${window.location.origin}/auth/callback`}
         />
       </div>
     </div>
