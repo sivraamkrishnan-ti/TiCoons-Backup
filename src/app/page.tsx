@@ -1,13 +1,29 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider } from '@xyflow/react';
+import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '@/components/CustomNode';
 import { Header } from '@/components/Header';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
+import { ConnectionModal } from '@/components/ConnectionModal';
+
+interface NodeData {
+  type: 'ticoon' | 'trilovation' | 'investor';
+  userId?: string;
+  trilovationId?: string;
+  capital?: number;
+  label: string;
+  subLabel?: string;
+  runway?: number;
+  totalCash?: number;
+  weeklyCost?: number;
+  weeklyRevenue?: number;
+  onSuccess?: () => void;
+  [key: string]: string | number | boolean | undefined | (() => void); // More specific union type for index signature
+}
 
 const nodeTypes = {
   custom: CustomNode,
@@ -16,8 +32,13 @@ const nodeTypes = {
 export default function Home() {
   const { user, dbUser, loading } = useAuth();
   const router = useRouter();
-  const [nodes, setNodes] = useState<Node[]>([]);
+  const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [pendingConnection, setPendingConnection] = useState<{
+    sourceNodeData: NodeData;
+    targetNodeData: NodeData;
+  } | null>(null);
+  const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
 
   useEffect(() => {
     // Only redirect if we're done loading and there's no user data
@@ -91,7 +112,7 @@ export default function Home() {
       const verticalGap = 200;
 
       // Create nodes
-      const newNodes: Node[] = [];
+      const newNodes: Node<NodeData>[] = [];
       const newEdges: Edge[] = [];
 
       // Add TiCoon nodes
@@ -212,6 +233,31 @@ export default function Home() {
     console.log('Current nodes and edges:', { nodes, edges });
   }, [nodes, edges]);
 
+  const onConnect = useCallback((connection: Connection) => {
+    // Extract node types from the connection
+    const sourceNode = nodes.find(n => n.id === connection.source);
+    const targetNode = nodes.find(n => n.id === connection.target);
+    
+    if (!sourceNode || !targetNode) return;
+
+    // Only allow valid connections
+    const isValidConnection = (
+      // TiCoon -> Trilovation
+      (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') ||
+      // Trilovation -> Investor
+      (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor')
+    );
+
+    if (!isValidConnection) return;
+
+    // Store the connection details and open the modal
+    setPendingConnection({
+      sourceNodeData: sourceNode.data,
+      targetNodeData: targetNode.data
+    });
+    setIsConnectionModalOpen(true);
+  }, [nodes]);
+
   if (loading) {
     return (
       <div className="h-full w-full flex items-center justify-center">
@@ -240,6 +286,7 @@ export default function Home() {
             defaultEdgeOptions={{
               type: 'default'
             }}
+            onConnect={onConnect}
             fitViewOptions={{
               padding: 0.2,
               includeHiddenNodes: true
@@ -249,11 +296,20 @@ export default function Home() {
               y: 0,
               zoom: 0.8
             }}
-          >
-            <Background />
-            <Controls />
-          </ReactFlow>
+          />
+          <Background />
+          <Controls />
         </ReactFlowProvider>
+
+        {pendingConnection && (
+          <ConnectionModal
+            sourceNodeData={pendingConnection.sourceNodeData}
+            targetNodeData={pendingConnection.targetNodeData}
+            isOpen={isConnectionModalOpen}
+            onOpenChange={setIsConnectionModalOpen}
+            onSuccess={loadData}
+          />
+        )}
       </main>
     </div>
   );
