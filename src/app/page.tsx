@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '@/components/CustomNode';
+import { CustomEdge } from '@/components/CustomEdge';
 import { Header } from '@/components/Header';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
@@ -22,11 +23,15 @@ interface NodeData {
   weeklyCost?: number;
   weeklyRevenue?: number;
   onSuccess?: () => void;
-  [key: string]: string | number | boolean | undefined | (() => void); // More specific union type for index signature
+  [key: string]: string | number | boolean | undefined | (() => void);
 }
 
 const nodeTypes = {
   custom: CustomNode,
+};
+
+const edgeTypes = {
+  custom: CustomEdge,
 };
 
 export default function Home() {
@@ -41,12 +46,13 @@ export default function Home() {
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
 
   useEffect(() => {
-    // Only redirect if we're done loading and there's no user data
+    console.log('Home: Auth state changed:', { user, dbUser, loading });
+    
     if (!loading && !user) {
+      console.log('Home: No user, redirecting to login');
       router.push('/login');
-      return;
     }
-  }, [user, loading, router]);
+  }, [user, dbUser, loading, router]);
 
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway', {
@@ -104,7 +110,19 @@ export default function Home() {
         return;
       }
 
-      // Calculate node positions
+      // Sort users by capital in descending order
+      const ticoons = users
+        .filter(u => u.role === 'ticoon' || u.role === 'both')
+        .sort((a, b) => b.capital - a.capital);
+
+      const investors = users
+        .filter(u => u.role === 'investor' || u.role === 'both')
+        .sort((a, b) => b.capital - a.capital);
+
+      // Sort trilovations by current_funds in ascending order
+      const sortedTrilovations = trilovations.sort((a, b) => a.current_funds - b.current_funds);
+
+      // Create nodes with sorted positions
       const ticoonStartX = 100;
       const trilovationStartX = 500;
       const investorStartX = 1050;
@@ -116,8 +134,6 @@ export default function Home() {
       const newEdges: Edge[] = [];
 
       // Add TiCoon nodes
-      const ticoons = users.filter(u => u.role === 'ticoon' || u.role === 'both');
-      console.log('Filtered TiCoons:', ticoons);
       ticoons.forEach((ticoon, index) => {
         newNodes.push({
           id: `ticoon-${ticoon.id}`,
@@ -125,49 +141,39 @@ export default function Home() {
           position: { x: ticoonStartX, y: startY + index * verticalGap },
           data: {
             type: 'ticoon',
-            label: `👨‍💼 ${ticoon.full_name}`,
+            label: `👨 ${ticoon.full_name}`,
             capital: ticoon.capital,
             userId: user.id === ticoon.id ? ticoon.id : undefined,
             onSuccess: loadData
           }
         });
       });
-      console.log('After adding TiCoon nodes:', newNodes);
 
-      // Add Trilovation nodes with pre-calculated runways
-      const runways = await Promise.all(
-        trilovations.map(t => calculateRunway(t.id))
-      );
-      console.log('Calculated runways:', runways);
-
-      trilovations.forEach((trilovation, index) => {
-        // Find the TiCoon who owns this Trilovation
-        const ownership = ticoonTrilovations.find(tt => tt.trilovation_id === trilovation.id);
-        const isOwnedByCurrentUser = ownership?.ticoon_id === user.id;
-
-        newNodes.push({
+      // Add Trilovation nodes
+      const trilovationPromises = sortedTrilovations.map(async (trilovation, index) => {
+        const runway = await calculateRunway(trilovation.id);
+        return {
           id: `trilovation-${trilovation.id}`,
           type: 'custom',
           position: { x: trilovationStartX, y: startY + index * verticalGap },
           data: {
-            type: 'trilovation',
-            label: `🚀 ${trilovation.name}`,
+            type: 'trilovation' as const,
+            label: trilovation.name,
             subLabel: trilovation.description || undefined,
-            runway: runways[index],
+            runway,
             totalCash: trilovation.current_funds,
             weeklyCost: trilovation.weekly_cost,
-            weeklyRevenue: trilovation.total_revenue / 52, // Approximating weekly revenue from annual
-            userId: isOwnedByCurrentUser ? user.id : undefined,
             trilovationId: trilovation.id,
             onSuccess: loadData
           }
-        });
+        };
       });
-      console.log('After adding Trilovation nodes:', newNodes);
+
+      // Wait for all trilovation nodes to be created
+      const trilovationNodes = await Promise.all(trilovationPromises);
+      newNodes.push(...trilovationNodes);
 
       // Add Investor nodes
-      const investors = users.filter(u => u.role === 'investor' || u.role === 'both');
-      console.log('Filtered Investors:', investors);
       investors.forEach((investor, index) => {
         newNodes.push({
           id: `investor-${investor.id}`,
@@ -182,7 +188,6 @@ export default function Home() {
           }
         });
       });
-      console.log('After adding Investor nodes:', newNodes);
 
       // Create edges for TiCoon -> Trilovation connections
       ticoonTrilovations.forEach((tt) => {
@@ -190,7 +195,14 @@ export default function Home() {
           id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
           source: `ticoon-${tt.ticoon_id}`,
           target: `trilovation-${tt.trilovation_id}`,
-          type: 'default',
+          type: 'custom',
+          data: {
+            sourceType: 'ticoon',
+            targetType: 'trilovation',
+            trilovationId: tt.trilovation_id,
+            userId: tt.ticoon_id,
+            onSuccess: loadData
+          },
           style: { 
             stroke: '#1b264f60',
             strokeWidth: 1.5
@@ -198,13 +210,20 @@ export default function Home() {
         });
       });
 
-      // Create edges for Investor -> Trilovation connections
+      // Create edges for Trilovation -> Investor connections
       investments.forEach((investment) => {
         newEdges.push({
           id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
           source: `trilovation-${investment.trilovation_id}`,
           target: `investor-${investment.investor_id}`,
-          type: 'default',
+          type: 'custom',
+          data: {
+            sourceType: 'trilovation',
+            targetType: 'investor',
+            trilovationId: investment.trilovation_id,
+            investorId: investment.investor_id,
+            onSuccess: loadData
+          },
           style: { 
             stroke: '#576ca8',
             strokeWidth: 1,
@@ -259,6 +278,7 @@ export default function Home() {
   }, [nodes]);
 
   if (loading) {
+    console.log('Home: Loading...');
     return (
       <div className="h-full w-full flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
@@ -267,6 +287,7 @@ export default function Home() {
   }
 
   if (!user || !dbUser) {
+    console.log('Home: Missing user data, rendering null');
     return null;
   }
 
@@ -279,12 +300,13 @@ export default function Home() {
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             fitView
             minZoom={0.2}
             maxZoom={1.5}
             className="bg-slate-50"
             defaultEdgeOptions={{
-              type: 'default'
+              type: 'custom'
             }}
             onConnect={onConnect}
             fitViewOptions={{
