@@ -54,7 +54,7 @@ export default function Home() {
 
   const loadData = useCallback(async () => {
     if (loading) {
-      console.log('LoadData: Still loading auth state');
+      console.log('LoadData: Still loading auth state..');
       return;
     }
 
