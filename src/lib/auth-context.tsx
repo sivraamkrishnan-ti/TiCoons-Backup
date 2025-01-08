@@ -22,61 +22,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [dbUser, setDBUser] = useState<DBUser | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const fetchDBUser = async (userId: string) => {
+    console.log('AuthProvider: Fetching DB user for:', userId);
+    try {
+      const { data: dbUser, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      
+      if (error) {
+        console.error('AuthProvider: Error fetching DB user:', error);
+        setDBUser(null);
+        return null;
+      }
+      
+      console.log('AuthProvider: Successfully fetched DB user:', dbUser);
+      setDBUser(dbUser);
+      return dbUser;
+    } catch (error) {
+      console.error('AuthProvider: Unexpected error fetching DB user:', error);
+      setDBUser(null);
+      return null;
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
     console.log('AuthProvider: Starting initialization');
 
-    const fetchDBUser = async (userId: string) => {
-      console.log('AuthProvider: Fetching DB user for:', userId);
+    const initializeAuth = async () => {
       try {
-        const { data: dbUser, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', userId)
-          .single();
-        
+        const { data: { session }, error } = await supabase.auth.getSession();
+        console.log('AuthProvider: Got session:', session, 'Error:', error);
+
+        if (!mounted) return;
+
         if (error) {
-          console.error('AuthProvider: Error fetching DB user:', error);
-          if (mounted) {
-            setDBUser(null);
-            setLoading(false);
-          }
-          return null;
-        }
-        
-        console.log('AuthProvider: Successfully fetched DB user:', dbUser);
-        if (mounted) {
-          setDBUser(dbUser);
-          setLoading(false);
-        }
-        return dbUser;
-      } catch (error) {
-        console.error('AuthProvider: Unexpected error fetching DB user:', error);
-        if (mounted) {
+          console.error('AuthProvider: Error getting session:', error);
+          setUser(null);
           setDBUser(null);
           setLoading(false);
+          return;
         }
-        return null;
+
+        if (session?.user) {
+          console.log('AuthProvider: Found user in session:', session.user);
+          setUser(session.user);
+          await fetchDBUser(session.user.id);
+        } else {
+          console.log('AuthProvider: No user in session');
+          setUser(null);
+          setDBUser(null);
+        }
+      } catch (error) {
+        console.error('AuthProvider: Unexpected error during initialization:', error);
+        setUser(null);
+        setDBUser(null);
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
-    // Initialize auth state
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      console.log('AuthProvider: Got session:', session, 'Error:', error);
-
-      if (!mounted) return;
-
-      if (session?.user) {
-        console.log('AuthProvider: Found user in session:', session.user);
-        setUser(session.user);
-        fetchDBUser(session.user.id);
-      } else {
-        console.log('AuthProvider: No user in session');
-        setUser(null);
-        setDBUser(null);
-        setLoading(false);
-      }
-    });
+    initializeAuth();
 
     // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -87,13 +97,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setLoading(true);
         
-        if (session?.user) {
-          setUser(session.user);
-          await fetchDBUser(session.user.id);
-        } else {
+        try {
+          if (session?.user) {
+            setUser(session.user);
+            await fetchDBUser(session.user.id);
+          } else {
+            setUser(null);
+            setDBUser(null);
+          }
+        } catch (error) {
+          console.error('AuthProvider: Error handling auth state change:', error);
           setUser(null);
           setDBUser(null);
-          setLoading(false);
+        } finally {
+          if (mounted) {
+            setLoading(false);
+          }
         }
       }
     );
