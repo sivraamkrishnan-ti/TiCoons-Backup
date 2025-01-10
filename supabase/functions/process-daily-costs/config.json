@@ -1,0 +1,9 @@
+{
+  "name": "process-daily-costs",
+  "version": "1",
+  "cron": {
+    "schedule": "0 0 * * *",
+    "enabled": true
+  },
+  "verify_jwt": false
+} 
