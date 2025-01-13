@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection, Viewport } from '@xyflow/react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection, Viewport, applyNodeChanges, applyEdgeChanges, NodeChange, EdgeChange } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '@/components/CustomNode';
 import { CustomEdge } from '@/components/CustomEdge';
@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth-context';
 import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useProfile } from '@/lib/hooks/useProfile';
+import { KeepAlive } from '@/components/KeepAlive';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -51,6 +52,14 @@ export default function Home() {
   } | null>(null);
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(false);
+  const hasLoadedRef = useRef(false);
+  const loadDataRef = useRef<(() => Promise<void>) | null>(null);
+  const subscriptionsRef = useRef<{
+    users?: ReturnType<typeof supabase.channel>;
+    trilovations?: ReturnType<typeof supabase.channel>;
+    ticoonTrilovations?: ReturnType<typeof supabase.channel>;
+    investments?: ReturnType<typeof supabase.channel>;
+  }>({});
 
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway', {
@@ -60,19 +69,13 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
-    if (authLoading || profileLoading) {
-      console.log('LoadData: Still loading auth state..');
-      return;
-    }
-
     if (!user || !dbUser) {
       console.log('LoadData: Missing user data:', { user, dbUser });
-      setNodes([]);
-      setEdges([]);
       return;
     }
 
     try {
+      console.log('LoadData: Fetching data...');
       setIsDataLoading(true);
       // Fetch all data
       const [
@@ -86,6 +89,13 @@ export default function Home() {
         supabase.from('ticoon_trilovations').select('*'),
         supabase.from('investments').select('*')
       ]);
+
+      console.log('LoadData: Raw responses:', {
+        users: usersResponse,
+        trilovations: trilovationsResponse,
+        ticoonTrilovations: ticoonTrilovationsResponse,
+        investments: investmentsResponse
+      });
 
       // Destructure data and errors
       const { data: users, error: usersError } = usersResponse;
@@ -104,6 +114,13 @@ export default function Home() {
         return;
       }
 
+      console.log('LoadData: Processing data...', {
+        usersCount: users.length,
+        trilovationsCount: trilovations.length,
+        ticoonTrilovationsCount: ticoonTrilovations.length,
+        investmentsCount: investments.length
+      });
+
       // Sort users by capital in descending order
       const ticoons = users
         .filter(u => (u.role === 'ticoon' || u.role === 'both') && u.role !== 'watcher')
@@ -112,6 +129,11 @@ export default function Home() {
       const investors = users
         .filter(u => (u.role === 'investor' || u.role === 'both') && u.role !== 'watcher')
         .sort((a, b) => b.capital - a.capital);
+
+      console.log('LoadData: Filtered users:', {
+        ticoonsCount: ticoons.length,
+        investorsCount: investors.length
+      });
 
       // Sort trilovations by current_funds in ascending order
       const sortedTrilovations = trilovations.sort((a, b) => a.current_funds - b.current_funds);
@@ -145,9 +167,13 @@ export default function Home() {
         });
       });
 
+      console.log('LoadData: Created ticoon nodes:', newNodes.length);
+
       // Add Trilovation nodes
       const trilovationPromises = sortedTrilovations.map(async (trilovation, index) => {
+        console.log('LoadData: Calculating runway for trilovation:', trilovation.id);
         const runway = await calculateRunway(trilovation.id);
+        console.log('LoadData: Runway calculated:', { trilovationId: trilovation.id, runway });
         return {
           id: `trilovation-${trilovation.id}`,
           type: 'custom',
@@ -168,6 +194,8 @@ export default function Home() {
       // Wait for all trilovation nodes to be created
       const trilovationNodes = await Promise.all(trilovationPromises);
       newNodes.push(...trilovationNodes);
+
+      console.log('LoadData: Created trilovation nodes:', trilovationNodes.length);
 
       // Add Investor nodes
       investors.forEach((investor, index) => {
@@ -236,11 +264,30 @@ export default function Home() {
     } finally {
       setIsDataLoading(false);
     }
-  }, [user, dbUser, authLoading, profileLoading]);
+  }, [user, dbUser]);
 
+  // Keep loadDataRef in sync with latest loadData function
   useEffect(() => {
-    loadData();
+    loadDataRef.current = loadData;
   }, [loadData]);
+
+  // Handle unauthorized state
+  useEffect(() => {
+    if (!authLoading && !profileLoading && !user) {
+      setNodes([]);
+      setEdges([]);
+      hasLoadedRef.current = false;
+    }
+  }, [authLoading, profileLoading, user]);
+
+  // One-time data load when auth is ready
+  useEffect(() => {
+    if (!hasLoadedRef.current && !authLoading && !profileLoading && user && dbUser) {
+      hasLoadedRef.current = true;
+      console.log('LoadData: Initial data load');
+      loadData();
+    }
+  }, [authLoading, profileLoading, user, dbUser, loadData]);
 
   const onConnect = useCallback((connection: Connection) => {
     // Extract node types from the connection
@@ -276,59 +323,148 @@ export default function Home() {
       }
     });
     setIsConnectionModalOpen(true);
-  }, [nodes]);
+  }, [nodes]); // Keep only necessary dependencies
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
     setViewport(viewport);
   }, []);
 
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    setNodes((nds) => applyNodeChanges(changes, nds));
+  }, []);
+
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    setEdges((eds) => applyEdgeChanges(changes, eds));
+  }, []);
+
+  const onNodeDragStop = useCallback((_: React.MouseEvent, node: Node<NodeData>) => {
+    // Optional: Save node position to backend here
+    console.log('Node position updated:', node);
+  }, []);
+
+  // Setup real-time subscriptions
+  useEffect(() => {
+    // Only set up subscriptions if they haven't been set up yet
+    if (subscriptionsRef.current.users) {
+      console.log('Subscriptions already exist, skipping setup');
+      return;
+    }
+
+    console.log('Setting up real-time subscriptions...');
+
+    const handleDataChange = (payload: any) => {
+      console.log('Database changed:', payload);
+      loadDataRef.current?.();
+    };
+
+    // Subscribe to all relevant tables
+    const usersChannel = supabase.channel('users-changes');
+    const trilovationsChannel = supabase.channel('trilovations-changes');
+    const ticoonTrilovationsChannel = supabase.channel('ticoon-trilovations-changes');
+    const investmentsChannel = supabase.channel('investments-changes');
+
+    // Set up listeners before subscribing
+    usersChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'users' },
+      handleDataChange
+    );
+
+    trilovationsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'trilovations' },
+      handleDataChange
+    );
+
+    ticoonTrilovationsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'ticoon_trilovations' },
+      handleDataChange
+    );
+
+    investmentsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'investments' },
+      handleDataChange
+    );
+
+    // Subscribe to all channels
+    Promise.all([
+      usersChannel.subscribe(),
+      trilovationsChannel.subscribe(),
+      ticoonTrilovationsChannel.subscribe(),
+      investmentsChannel.subscribe()
+    ]).then(() => {
+      console.log('All channels subscribed successfully');
+    });
+
+    // Store references
+    subscriptionsRef.current = {
+      users: usersChannel,
+      trilovations: trilovationsChannel,
+      ticoonTrilovations: ticoonTrilovationsChannel,
+      investments: investmentsChannel
+    };
+
+    // Cleanup subscriptions only when component is truly unmounted
+    return () => {
+      if (document.hidden) {
+        console.log('Tab hidden, keeping subscriptions');
+        return;
+      }
+      
+      console.log('Component unmounting, cleaning up subscriptions...');
+      Object.values(subscriptionsRef.current).forEach(subscription => {
+        subscription?.unsubscribe();
+      });
+      subscriptionsRef.current = {};
+    };
+  }, []); // Empty dependency array - only run once on mount
+
   return (
     <ProtectedRoute>
-      <div className="flex flex-col h-screen">
+      <div className="h-screen w-screen">
         {dbUser && <Header user={dbUser} />}
-        <main className="flex-1 pt-14">
-          {isDataLoading ? (
-            <div className="h-full w-full flex items-center justify-center">
-              <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
-            </div>
-          ) : (
-            <ReactFlowProvider>
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                fitView={!viewport.zoom}
-                minZoom={0.2}
-                maxZoom={1.5}
-                className="bg-slate-50"
-                defaultEdgeOptions={{
-                  type: 'custom'
-                }}
-                onConnect={onConnect}
-                fitViewOptions={{
-                  padding: 0.2,
-                  includeHiddenNodes: true
-                }}
-                onViewportChange={onViewportChange}
-                defaultViewport={viewport}
-              />
-              <Background />
-              <Controls />
-            </ReactFlowProvider>
-          )}
-
-          {pendingConnection && (
-            <ConnectionModal
-              sourceNodeData={pendingConnection.sourceNodeData}
-              targetNodeData={pendingConnection.targetNodeData}
-              isOpen={isConnectionModalOpen}
-              onOpenChange={setIsConnectionModalOpen}
-              onSuccess={loadData}
-            />
-          )}
-        </main>
+        <ReactFlowProvider>
+          <KeepAlive id="reactflow-graph">
+            {!isDataLoading && (
+              <div className="h-[calc(100vh-4rem)]">
+                <ReactFlow
+                  nodes={nodes}
+                  edges={edges}
+                  onNodesChange={onNodesChange}
+                  onEdgesChange={onEdgesChange}
+                  onConnect={onConnect}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  onNodeDragStop={onNodeDragStop}
+                  fitView={nodes.length === 0}
+                  defaultViewport={viewport}
+                  onViewportChange={setViewport}
+                  minZoom={0.1}
+                  maxZoom={1.5}
+                  fitViewOptions={{
+                    padding: 0.2,
+                    duration: 200
+                  }}
+                >
+                  <Background />
+                  <Controls />
+                </ReactFlow>
+              </div>
+            )}
+          </KeepAlive>
+        </ReactFlowProvider>
+        {isConnectionModalOpen && pendingConnection && (
+          <ConnectionModal
+            isOpen={isConnectionModalOpen}
+            onOpenChange={setIsConnectionModalOpen}
+            sourceNodeData={pendingConnection.sourceNodeData}
+            targetNodeData={pendingConnection.targetNodeData}
+            onSuccess={loadData}
+          />
+        )}
       </div>
     </ProtectedRoute>
   );
