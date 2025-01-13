@@ -1,10 +1,15 @@
+// @ts-expect-error: Deno imports
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+// @ts-expect-error: Deno imports
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 
 // Initialize Supabase client with service role key for internal operations
+// @ts-expect-error: Deno
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+// @ts-expect-error: Deno
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
+// @ts-expect-error: Deno
+const cronSecret = Deno.env.get('CRON_SECRET')!;
 console.log('Initializing with URL:', supabaseUrl);
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey, {
@@ -24,7 +29,7 @@ serve(async (req: Request) => {
   try {
     // Verify request is from Supabase
     const authHeader = req.headers.get('Authorization');
-    if (authHeader !== `Bearer ${Deno.env.get('CRON_SECRET')}`) {
+    if (authHeader !== `Bearer ${cronSecret}`) {
       return new Response('Unauthorized', { status: 401 });
     }
 

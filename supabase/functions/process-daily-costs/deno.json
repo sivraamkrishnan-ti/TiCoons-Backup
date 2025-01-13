@@ -4,7 +4,7 @@
   },
   "compilerOptions": {
     "allowJs": true,
-    "lib": ["deno.window", "dom"],
+    "lib": ["deno.window", "deno.ns", "dom"],
     "strict": true
   }
 } 
