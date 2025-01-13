@@ -2,6 +2,8 @@ import { BaseEdge, EdgeProps, getBezierPath } from '@xyflow/react';
 import { FormDialog } from './FormDialog';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface TransferFundsFormProps {
   trilovationId: string;
@@ -21,6 +23,7 @@ interface EdgeData {
 function TransferFundsForm({ trilovationId, investorId, onSuccess }: TransferFundsFormProps) {
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,12 +44,16 @@ function TransferFundsForm({ trilovationId, investorId, onSuccess }: TransferFun
         throw error;
       }
 
-      alert('Cash injection successful!');
+      showToast({
+        title: 'Success',
+        description: 'Cash injection successful!',
+        variant: 'default'
+      });
       onSuccess?.();
       setAmount('');
     } catch (error) {
       console.error('Error injecting cash:', error);
-      alert('Failed to inject cash. Please try again.');
+      showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
     }
