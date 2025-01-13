@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface RecordRevenueProps {
   trilovationId: string;
@@ -9,6 +11,7 @@ interface RecordRevenueProps {
 export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) {
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,9 +29,15 @@ export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) 
       // Reset form
       setAmount('');
       onSuccess?.();
+      
+      showToast({
+        title: 'Success',
+        description: 'Revenue recorded successfully',
+        variant: 'default'
+      });
     } catch (error) {
       console.error('Error recording revenue:', error);
-      alert('Failed to record revenue. Please try again.');
+      showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
     }

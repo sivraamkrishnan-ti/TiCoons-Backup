@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { FormDialog } from './FormDialog';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -35,6 +37,7 @@ export function ConnectionModal({
   const [ownershipPercentage, setOwnershipPercentage] = useState('100');
   const [investmentAmount, setInvestmentAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
 
   // Check for trilovation in either source or target
   const trilovationNode = sourceNodeData.type === 'trilovation' ? sourceNodeData : targetNodeData.type === 'trilovation' ? targetNodeData : null;
@@ -105,18 +108,13 @@ export function ConnectionModal({
     e.preventDefault();
     setIsSubmitting(true);
 
-    console.log('Form Submit Started:', {
-      isTicoonToTrilovation,
-      isInvestorToTrilovation,
-      userId,
-      trilovationId: trilovationNode?.trilovationId,
-      investmentAmount: isInvestorToTrilovation ? investmentAmount : null,
-      ownershipPercentage: isTicoonToTrilovation ? ownershipPercentage : null
-    });
-
     if (!userId || !trilovationNode?.trilovationId) {
       console.error('Missing required IDs:', { userId, trilovationId: trilovationNode?.trilovationId });
-      alert('Missing required connection information. Please try again.');
+      showToast({
+        title: 'Error',
+        description: 'Missing required connection information. Please try again.',
+        variant: 'destructive'
+      });
       setIsSubmitting(false);
       return;
     }
@@ -165,11 +163,18 @@ export function ConnectionModal({
         throw new Error('Invalid connection type');
       }
 
+      showToast({
+        title: 'Success',
+        description: isTicoonToTrilovation 
+          ? 'TiCoon connected to Trilovation successfully' 
+          : 'Investment made successfully',
+        variant: 'default'
+      });
       onSuccess();
       onOpenChange(false);
     } catch (error) {
       console.error('Error creating connection:', error);
-      alert('Failed to create connection. Please try again.');
+      showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
     }

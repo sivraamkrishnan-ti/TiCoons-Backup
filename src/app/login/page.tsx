@@ -4,9 +4,18 @@ import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (user && !loading) {
+      router.push('/');
+    }
+  }, [user, loading, router]);
 
   // Show loading state while checking auth
   if (loading) {
@@ -15,6 +24,11 @@ export default function LoginPage() {
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900" />
       </div>
     );
+  }
+
+  // If user is already logged in, don't show the login form
+  if (user) {
+    return null;
   }
 
   return (

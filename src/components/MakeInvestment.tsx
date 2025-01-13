@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface MakeInvestmentProps {
   investorId: string;
@@ -11,6 +13,7 @@ interface MakeInvestmentProps {
 export function MakeInvestment({ investorId, trilovationId, investorCapital, onSuccess }: MakeInvestmentProps) {
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +22,11 @@ export function MakeInvestment({ investorId, trilovationId, investorCapital, onS
     const investmentAmount = parseFloat(amount);
 
     if (investmentAmount > investorCapital) {
-      alert('Investment amount cannot exceed your available capital.');
+      showToast({
+        title: 'Error',
+        description: 'Investment amount cannot exceed your available capital.',
+        variant: 'destructive'
+      });
       setIsSubmitting(false);
       return;
     }
@@ -37,9 +44,15 @@ export function MakeInvestment({ investorId, trilovationId, investorCapital, onS
       // Reset form
       setAmount('');
       onSuccess?.();
+      
+      showToast({
+        title: 'Success',
+        description: 'Investment made successfully',
+        variant: 'default'
+      });
     } catch (error) {
       console.error('Error making investment:', error);
-      alert('Failed to make investment. Please try again.');
+      showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
     }

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface AddTrilovationProps {
   ticoonId: string;
@@ -12,6 +14,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
   const [dailyCost, setDailyCost] = useState('');
   const [ownershipPercentage, setOwnershipPercentage] = useState('100');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,9 +53,15 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
       setDailyCost('');
       setOwnershipPercentage('100');
       onSuccess?.();
+      
+      showToast({
+        title: 'Success',
+        description: 'Trilovation created successfully',
+        variant: 'default'
+      });
     } catch (error) {
       console.error('Error creating Trilovation:', error);
-      alert('Failed to create Trilovation. Please try again.');
+      showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
     }
