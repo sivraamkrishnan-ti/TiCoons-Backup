@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection } from '@xyflow/react';
+import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection, Viewport } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '@/components/CustomNode';
 import { CustomEdge } from '@/components/CustomEdge';
@@ -40,6 +40,11 @@ export default function Home() {
   const { dbUser, loading: profileLoading } = useProfile();
   const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [viewport, setViewport] = useState<Viewport>({
+    x: 0,
+    y: 0,
+    zoom: 0.8
+  });
   const [pendingConnection, setPendingConnection] = useState<{
     sourceNodeData: NodeData;
     targetNodeData: NodeData;
@@ -273,6 +278,11 @@ export default function Home() {
     setIsConnectionModalOpen(true);
   }, [nodes]);
 
+  // Save viewport state when it changes
+  const onViewportChange = useCallback((viewport: Viewport) => {
+    setViewport(viewport);
+  }, []);
+
   return (
     <ProtectedRoute>
       <div className="flex flex-col h-screen">
@@ -289,7 +299,7 @@ export default function Home() {
                 edges={edges}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
-                fitView
+                fitView={!viewport.zoom}
                 minZoom={0.2}
                 maxZoom={1.5}
                 className="bg-slate-50"
@@ -301,11 +311,8 @@ export default function Home() {
                   padding: 0.2,
                   includeHiddenNodes: true
                 }}
-                defaultViewport={{
-                  x: 0,
-                  y: 0,
-                  zoom: 0.8
-                }}
+                onViewportChange={onViewportChange}
+                defaultViewport={viewport}
               />
               <Background />
               <Controls />
