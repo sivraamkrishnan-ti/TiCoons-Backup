@@ -331,7 +331,7 @@ export default function Home() {
   }, []);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
-    setNodes((nds) => applyNodeChanges(changes, nds));
+    setNodes((nds) => applyNodeChanges(changes, nds) as Node<NodeData>[]);
   }, []);
 
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
@@ -353,7 +353,11 @@ export default function Home() {
 
     console.log('Setting up real-time subscriptions...');
 
-    const handleDataChange = (payload: any) => {
+    const handleDataChange = (payload: { 
+      new: Record<string, unknown>; 
+      old: Record<string, unknown>; 
+      eventType: 'INSERT' | 'UPDATE' | 'DELETE' 
+    }) => {
       console.log('Database changed:', payload);
       loadDataRef.current?.();
     };
@@ -441,7 +445,7 @@ export default function Home() {
                   onNodeDragStop={onNodeDragStop}
                   fitView={nodes.length === 0}
                   defaultViewport={viewport}
-                  onViewportChange={setViewport}
+                  onViewportChange={onViewportChange}
                   minZoom={0.1}
                   maxZoom={1.5}
                   fitViewOptions={{
