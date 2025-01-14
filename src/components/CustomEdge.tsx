@@ -117,16 +117,16 @@ export function CustomEdge({
     targetPosition,
   });
 
-  // Calculate position at 35% of the edge length
-  const buttonX = sourceX + (targetX - sourceX) * 0.35;
-  const buttonY = sourceY + (targetY - sourceY) * 0.35;
-
   const isTrilovationToInvestor = data?.sourceType === 'trilovation' && data?.targetType === 'investor';
   const isTicoonToTrilovation = data?.sourceType === 'ticoon' && data?.targetType === 'trilovation';
   const canInjectCash = (isTrilovationToInvestor && data?.investorId) || (isTicoonToTrilovation && data?.userId);
 
+  // Calculate position at 35% of the edge length
+  const buttonX = sourceX + (targetX - sourceX) * (isTicoonToTrilovation ? 0.25 : 0.15);
+  const buttonY = sourceY + (targetY - sourceY) * (isTicoonToTrilovation ? 0.25 : 0.15);
+
   // Get the appropriate button label based on the edge type
-  const buttonLabel = isTicoonToTrilovation ? 'Inject $$ >' : '< Inject $$';
+  const buttonLabel = isTicoonToTrilovation ? '$$ >' : '< $$';
 
   return (
     <>
