@@ -215,6 +215,8 @@ export default function Home() {
 
       // Create edges for TiCoon -> Trilovation connections
       ticoonTrilovations.forEach((tt) => {
+        // Find the trilovation node to get its name
+        const trilovationNode = newNodes.find(n => n.id === `trilovation-${tt.trilovation_id}`);
         newEdges.push({
           id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
           source: `ticoon-${tt.ticoon_id}`,
@@ -224,6 +226,7 @@ export default function Home() {
             sourceType: 'ticoon',
             targetType: 'trilovation',
             trilovationId: tt.trilovation_id,
+            trilovationName: trilovationNode?.data.label,
             userId: tt.ticoon_id,
             onSuccess: loadData
           },
@@ -236,6 +239,8 @@ export default function Home() {
 
       // Create edges for Trilovation -> Investor connections
       investments.forEach((investment) => {
+        // Find the trilovation node to get its name
+        const trilovationNode = newNodes.find(n => n.id === `trilovation-${investment.trilovation_id}`);
         newEdges.push({
           id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
           source: `trilovation-${investment.trilovation_id}`,
@@ -245,6 +250,7 @@ export default function Home() {
             sourceType: 'trilovation',
             targetType: 'investor',
             trilovationId: investment.trilovation_id,
+            trilovationName: trilovationNode?.data.label,
             investorId: investment.investor_id,
             userId: investment.investor_id,
             onSuccess: loadData

@@ -30,7 +30,7 @@ export function FormDialog({
           className="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] rounded-lg bg-white p-6 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg"
           aria-describedby={description ? "dialog-description" : undefined}
         >
-          <Dialog.Title className="text-lg font-semibold text-gray-900 mb-4">
+          <Dialog.Title className="text-lg font-semibold text-gray-900 mt-4 mb-2">
             {title}
           </Dialog.Title>
           {description && (

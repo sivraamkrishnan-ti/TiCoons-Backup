@@ -15,6 +15,7 @@ interface EdgeData {
   sourceType?: 'ticoon' | 'trilovation' | 'investor';
   targetType?: 'ticoon' | 'trilovation' | 'investor';
   trilovationId?: string;
+  trilovationName?: string;
   investorId?: string;
   userId?: string;
   onSuccess?: () => void;
@@ -24,6 +25,11 @@ function TransferFundsForm({ trilovationId, investorId, onSuccess }: TransferFun
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
+
+  const handleQuickAdd = (value: number) => {
+    const currentAmount = parseFloat(amount) || 0;
+    setAmount((currentAmount + value).toString());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,28 +70,51 @@ function TransferFundsForm({ trilovationId, investorId, onSuccess }: TransferFun
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
           Amount to Inject ($)
         </label>
-        <input
-          type="number"
-          id="amount"
-          value={amount}
-          onChange={(e) => {
-            console.log('Amount changed:', e.target.value);
-            setAmount(e.target.value);
-          }}
-          required
-          min="0"
-          step="0.01"
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-        />
+        <div className="relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+          <input
+            type="number"
+            id="amount"
+            value={amount}
+            onChange={(e) => {
+              console.log('Amount changed:', e.target.value);
+              setAmount(e.target.value);
+            }}
+            required
+            min="0"
+            step="0.01"
+            className="pl-7 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2 text-sm transition-colors 
+                     hover:border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="Enter amount..."
+          />
+        </div>
+        <div className="flex gap-2 mt-2">
+          <button
+            type="button"
+            onClick={() => handleQuickAdd(100)}
+            className="flex-1 px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors"
+          >
+            +$100
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickAdd(1000)}
+            className="flex-1 px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors"
+          >
+            +$1,000
+          </button>
+        </div>
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting || !amount || parseFloat(amount) <= 0}
-        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+        className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white 
+                 bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 
+                 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
         {isSubmitting ? 'Injecting...' : 'Inject Cash'}
       </button>
@@ -108,6 +137,8 @@ export function CustomEdge({
   markerEnd,
   data,
 }: CustomEdgeProps) {
+  if (!data) return null;
+
   const [edgePath] = getBezierPath({
     sourceX,
     sourceY,
@@ -117,9 +148,9 @@ export function CustomEdge({
     targetPosition,
   });
 
-  const isTrilovationToInvestor = data?.sourceType === 'trilovation' && data?.targetType === 'investor';
-  const isTicoonToTrilovation = data?.sourceType === 'ticoon' && data?.targetType === 'trilovation';
-  const canInjectCash = (isTrilovationToInvestor && data?.investorId) || (isTicoonToTrilovation && data?.userId);
+  const isTrilovationToInvestor = data.sourceType === 'trilovation' && data.targetType === 'investor';
+  const isTicoonToTrilovation = data.sourceType === 'ticoon' && data.targetType === 'trilovation';
+  const canInjectCash = (isTrilovationToInvestor && data.investorId) || (isTicoonToTrilovation && data.userId);
 
   // Calculate position at 35% of the edge length
   const buttonX = sourceX + (targetX - sourceX) * (isTicoonToTrilovation ? 0.25 : 0.07);
@@ -131,7 +162,7 @@ export function CustomEdge({
   return (
     <>
       <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
-      {canInjectCash && data?.trilovationId && (
+      {canInjectCash && data.trilovationId && (
         <foreignObject
           width={120}
           height={40}
@@ -142,7 +173,7 @@ export function CustomEdge({
         >
           <div className="flex items-center justify-center w-full h-full">
             <FormDialog
-              title="Inject Cash"
+              title={`Inject Cash into ${data.trilovationName}`}
               trigger={
                 <button 
                   className="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors whitespace-nowrap"
