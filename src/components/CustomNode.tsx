@@ -1,7 +1,7 @@
 import { Handle, Position } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 
-const RUNWAY_WARNING_THRESHOLD = 7;
+const RUNWAY_WARNING_THRESHOLD = 5;
 
 interface CustomNodeProps {
   data: {
@@ -116,7 +116,7 @@ export function CustomNode({ data }: CustomNodeProps) {
                   runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && 'text-amber-600',
                   runway > RUNWAY_WARNING_THRESHOLD && 'text-emerald-600'
                 )}>
-                  {runway === 0 ? 'No runway' : `${runway} days`}
+                  {runway === 0 ? 'No runway' : `${runway} weekdays`}
                 </span>
               </div>
               <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
@@ -129,7 +129,7 @@ export function CustomNode({ data }: CustomNodeProps) {
                     runway > RUNWAY_WARNING_THRESHOLD && 'bg-emerald-500'
                   )}
                   style={{ 
-                    width: runway === 0 ? '100%' : `${Math.min((runway / 30) * 100, 100)}%`
+                    width: runway === 0 ? '100%' : `${Math.min((runway / 20) * 100, 100)}%`
                   }}
                 />
               </div>

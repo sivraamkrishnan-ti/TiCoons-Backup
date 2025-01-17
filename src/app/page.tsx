@@ -62,7 +62,7 @@ export default function Home() {
   }>({});
 
   const calculateRunway = async (trilovationId: string) => {
-    const { data } = await supabase.rpc('calculate_runway', {
+    const { data } = await supabase.rpc('calculate_runway_weekdays', {
       trilovation_id: trilovationId
     });
     return data || 0;

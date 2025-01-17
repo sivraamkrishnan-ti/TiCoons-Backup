@@ -61,7 +61,7 @@ export type Database = {
       };
     };
     Functions: {
-      calculate_runway: {
+      calculate_runway_weekdays: {
         Args: { trilovation_id: string };
         Returns: number;
       };
