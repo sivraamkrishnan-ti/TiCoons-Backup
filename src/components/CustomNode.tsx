@@ -151,7 +151,7 @@ export function CustomNode({ data }: CustomNodeProps) {
               {weeklyRevenue !== undefined && (
                 <div className="flex items-center gap-1 text-emerald-500 text-sm">
                   <span>↑</span>
-                  <span>${weeklyRevenue.toLocaleString()}/w</span>
+                  <span>${weeklyRevenue.toLocaleString()}/wk-days</span>
                 </div>
               )}
             </div>
