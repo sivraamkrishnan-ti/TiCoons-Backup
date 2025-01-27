@@ -1,6 +1,19 @@
 -- Add ownership_percentage column to investments table
 ALTER TABLE investments
-ADD COLUMN ownership_percentage DECIMAL(5,2) NOT NULL,
+ADD COLUMN ownership_percentage DECIMAL(5,2);
+
+-- Set a default value for existing records (assuming equal distribution among investors per trilovation)
+UPDATE investments i
+SET ownership_percentage = (
+    SELECT 100.0 / COUNT(*)
+    FROM investments i2
+    WHERE i2.trilovation_id = i.trilovation_id
+)
+WHERE ownership_percentage IS NULL;
+
+-- Make the column NOT NULL and add the range constraint
+ALTER TABLE investments
+ALTER COLUMN ownership_percentage SET NOT NULL,
 ADD CONSTRAINT ownership_percentage_range CHECK (ownership_percentage > 0 AND ownership_percentage <= 100);
 
 -- Create a function to get total ownership percentage for a trilovation
