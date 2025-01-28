@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth-context';
 import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useProfile } from '@/lib/hooks/useProfile';
-import { KeepAlive } from '@/components/KeepAlive';
+import { FilterPanel } from '@/components/FilterPanel';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -24,6 +24,7 @@ interface NodeData {
   totalCash?: number;
   dailyCost?: number;
   weeklyRevenue?: number;
+  status?: string;
   onSuccess?: () => void;
   [key: string]: string | number | boolean | undefined | (() => void);
 }
@@ -60,6 +61,7 @@ export default function Home() {
     ticoonTrilovations?: ReturnType<typeof supabase.channel>;
     investments?: ReturnType<typeof supabase.channel>;
   }>({});
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway_weekdays', {
@@ -75,7 +77,7 @@ export default function Home() {
     }
 
     try {
-      console.log('LoadData: Fetching data...');
+      console.log('LoadData: Fetching data... Current status filter:', statusFilter);
       setIsDataLoading(true);
       // Fetch all data
       const [
@@ -121,6 +123,19 @@ export default function Home() {
         investmentsCount: investments.length
       });
 
+      // Filter trilovations based on status if filter is active
+      let filteredTrilovations = trilovations;
+      if (statusFilter) {
+        console.log('Filtering trilovations by status:', statusFilter);
+        console.log('Before filter:', trilovations.length);
+        filteredTrilovations = trilovations.filter(t => {
+          const matches = t.status === statusFilter;
+          console.log(`Trilovation ${t.name} status: ${t.status}, matches filter: ${matches}`);
+          return matches;
+        });
+        console.log('After filter:', filteredTrilovations.length);
+      }
+
       // Sort users by capital in descending order
       const ticoons = users
         .filter(u => (u.role === 'ticoon' || u.role === 'both') && u.role !== 'watcher')
@@ -136,7 +151,7 @@ export default function Home() {
       });
 
       // Sort trilovations by current_funds in ascending order
-      const sortedTrilovations = trilovations.sort((a, b) => a.current_funds - b.current_funds);
+      const sortedTrilovations = filteredTrilovations.sort((a, b) => a.current_funds - b.current_funds);
 
       // Create nodes with sorted positions
       const ticoonStartX = 100;
@@ -186,6 +201,7 @@ export default function Home() {
             totalCash: trilovation.current_funds,
             dailyCost: trilovation.daily_cost,
             trilovationId: trilovation.id,
+            status: trilovation.status,
             onSuccess: loadData
           }
         };
@@ -270,7 +286,7 @@ export default function Home() {
     } finally {
       setIsDataLoading(false);
     }
-  }, [user, dbUser]);
+  }, [user, dbUser, statusFilter]);
 
   // Keep loadDataRef in sync with latest loadData function
   useEffect(() => {
@@ -294,6 +310,14 @@ export default function Home() {
       loadData();
     }
   }, [authLoading, profileLoading, user, dbUser, loadData]);
+
+  // Add new effect to reload data when filter changes
+  useEffect(() => {
+    if (user && dbUser) {
+      console.log('Status filter changed, reloading data:', statusFilter);
+      loadData();
+    }
+  }, [statusFilter, user, dbUser, loadData]);
 
   const onConnect = useCallback((connection: Connection) => {
     // Extract node types from the connection
@@ -434,12 +458,13 @@ export default function Home() {
 
   return (
     <ProtectedRoute>
-      <div className="h-screen w-screen">
+      <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
         {dbUser && <Header user={dbUser} />}
         <ReactFlowProvider>
-          <KeepAlive id="reactflow-graph">
+          <div className="flex-1 p-4 pt-16">
+            <FilterPanel onStatusChange={setStatusFilter} />
             {!isDataLoading && (
-              <div className="h-[calc(100vh-4rem)]">
+              <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
                 <ReactFlow
                   nodes={nodes}
                   edges={edges}
@@ -464,7 +489,7 @@ export default function Home() {
                 </ReactFlow>
               </div>
             )}
-          </KeepAlive>
+          </div>
         </ReactFlowProvider>
         {isConnectionModalOpen && pendingConnection && (
           <ConnectionModal

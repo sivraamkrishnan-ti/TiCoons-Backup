@@ -23,6 +23,7 @@ interface Trilovation {
   id: string;
   daily_cost: number;
   current_funds: number;
+  status: string;
 }
 
 serve(async (req: Request) => {
@@ -38,12 +39,13 @@ serve(async (req: Request) => {
     let skippedCount = 0;
     let errorCount = 0;
 
-    console.log('Fetching trilovations with daily cost...');
+    console.log('Fetching active trilovations with daily cost...');
 
-    // Get trilovations with daily cost
+    // Get active trilovations with daily cost
     const { data: trilovations, error: fetchError } = await supabase
       .from('trilovations')
-      .select('id, daily_cost, current_funds')
+      .select('id, daily_cost, current_funds, status')
+      .eq('status', 'ACTIVE')
       .gt('daily_cost', 0);
 
     if (fetchError) {
@@ -51,7 +53,7 @@ serve(async (req: Request) => {
       throw fetchError;
     }
 
-    console.log('Found trilovations:', trilovations?.length || 0);
+    console.log('Found active trilovations:', trilovations?.length || 0);
 
     for (const trilovation of (trilovations as Trilovation[] || [])) {
       try {
