@@ -20,6 +20,7 @@ interface EdgeData {
   investorId?: string;
   userId?: string;
   onSuccess?: () => void;
+  isHighlighted?: boolean;
 }
 
 function TransferFundsForm({ trilovationId, investorId, onSuccess }: TransferFundsFormProps) {
@@ -168,9 +169,17 @@ export function CustomEdge({
   // Get the appropriate button label based on the edge type
   const buttonLabel = isTicoonToTrilovation ? '$$ >' : '< $$';
 
+  const edgeStyle = {
+    ...style,
+    strokeWidth: data.isHighlighted ? 4 : 1.5,
+    opacity: data.isHighlighted ? 1 : 0.3,
+    transition: 'all 0.2s ease-in-out',
+    filter: data.isHighlighted ? 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.5))' : undefined,
+  };
+
   return (
     <>
-      <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
+      <BaseEdge path={edgePath} markerEnd={markerEnd} style={edgeStyle} />
       {canInjectCash && data.trilovationId && (
         <foreignObject
           width={120}

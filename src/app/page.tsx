@@ -26,6 +26,8 @@ interface NodeData {
   weeklyRevenue?: number;
   status?: string;
   onSuccess?: () => void;
+  isSelected?: boolean;
+  isRelated?: boolean;
   [key: string]: string | number | boolean | undefined | (() => void);
 }
 
@@ -62,6 +64,7 @@ export default function Home() {
     investments?: ReturnType<typeof supabase.channel>;
   }>({});
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway_weekdays', {
@@ -456,6 +459,72 @@ export default function Home() {
     };
   }, []); // Empty dependency array - only run once on mount
 
+  // Helper function to find connected nodes and edges
+  const findConnectedElements = (nodeId: string) => {
+    const connectedEdges = edges.filter(
+      edge => edge.source === nodeId || edge.target === nodeId
+    );
+    
+    const connectedNodeIds = new Set(
+      connectedEdges.flatMap(edge => [edge.source, edge.target])
+    );
+    // Remove the selected node from connected nodes
+    connectedNodeIds.delete(nodeId);
+    
+    return {
+      nodeIds: Array.from(connectedNodeIds),
+      edgeIds: connectedEdges.map(edge => edge.id)
+    };
+  };
+
+  // Update nodes and edges with selection state
+  const updateNodesWithSelection = (nodeId: string | null) => {
+    if (!nodeId) {
+      // Clear all selections
+      setNodes(nodes => nodes.map(node => ({
+        ...node,
+        data: { ...node.data, isSelected: false, isRelated: false }
+      })));
+      setEdges(edges => edges.map(edge => ({
+        ...edge,
+        data: { ...edge.data, isHighlighted: false }
+      })));
+      return;
+    }
+
+    const { nodeIds: connectedNodeIds, edgeIds: connectedEdgeIds } = findConnectedElements(nodeId);
+    
+    setNodes(nodes => nodes.map(node => ({
+      ...node,
+      data: {
+        ...node.data,
+        isSelected: node.id === nodeId,
+        isRelated: connectedNodeIds.includes(node.id)
+      }
+    })));
+
+    setEdges(edges => edges.map(edge => ({
+      ...edge,
+      data: {
+        ...edge.data,
+        isHighlighted: connectedEdgeIds.includes(edge.id)
+      }
+    })));
+  };
+
+  // Handle node selection
+  const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+    const newSelectedId = node.id === selectedNodeId ? null : node.id;
+    setSelectedNodeId(newSelectedId);
+    updateNodesWithSelection(newSelectedId);
+  }, [selectedNodeId]);
+
+  // Clear selection when clicking on the canvas
+  const onPaneClick = useCallback(() => {
+    setSelectedNodeId(null);
+    updateNodesWithSelection(null);
+  }, []);
+
   return (
     <ProtectedRoute>
       <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
@@ -474,7 +543,9 @@ export default function Home() {
                   nodeTypes={nodeTypes}
                   edgeTypes={edgeTypes}
                   onNodeDragStop={onNodeDragStop}
-                  fitView={nodes.length === 0}
+                  onNodeClick={onNodeClick}
+                  onPaneClick={onPaneClick}
+                  fitView
                   defaultViewport={viewport}
                   onViewportChange={onViewportChange}
                   minZoom={0.1}
@@ -497,7 +568,10 @@ export default function Home() {
             onOpenChange={setIsConnectionModalOpen}
             sourceNodeData={pendingConnection.sourceNodeData}
             targetNodeData={pendingConnection.targetNodeData}
-            onSuccess={loadData}
+            onSuccess={() => {
+              setIsConnectionModalOpen(false);
+              loadData();
+            }}
           />
         )}
       </div>

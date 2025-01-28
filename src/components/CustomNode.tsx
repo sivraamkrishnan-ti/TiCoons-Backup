@@ -13,22 +13,48 @@ interface CustomNodeProps {
     totalCash?: number;
     dailyCost?: number;
     weeklyRevenue?: number;
+    isSelected?: boolean;
+    isRelated?: boolean;
   };
 }
 
 export function CustomNode({ data }: CustomNodeProps) {
-  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue } = data;
+  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated } = data;
   
   return (
     <div
       className={cn(
-        'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] bg-[#f5f3f5] border-[0.5px] p-4 relative',
+        'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] border-[0.5px] p-4 relative transition-all duration-200',
+        // Base background colors
+        type === 'ticoon' && 'bg-[hsl(227,49%,97%)]',
+        type === 'trilovation' && 'bg-[hsl(222,57%,97%)]',
+        type === 'investor' && 'bg-[hsl(224,32%,97%)]',
+        // Dimensions
         type === 'trilovation' ? 'rounded-2xl w-[400px] h-[180px]' : 'rounded-full w-[240px] h-[100px]',
-        type === 'ticoon' && 'border-[#1b264f]/10 bg-[hsl(227,49%,97%)] w-[240px] h-[70px]',
-        type === 'trilovation' && 'border-[#274690]/10 bg-[hsl(222,57%,97%)]',
-        type === 'investor' && 'border-[#576ca8]/10 bg-[hsl(224,32%,97%)]',
+        type === 'ticoon' && 'w-[240px] h-[70px]',
+        // Border colors
+        type === 'ticoon' && 'border-[#1b264f]/10',
+        type === 'trilovation' && 'border-[#274690]/10',
+        type === 'investor' && 'border-[#576ca8]/10',
+        // Runway states
         runway === 0 && 'border-2 border-red-500/50',
-        runway === 1 && 'border-2 border-amber-500/50'
+        runway === 1 && 'border-2 border-amber-500/50',
+        // Selection states with enhanced backgrounds
+        isSelected && [
+          'ring-4 ring-blue-500',
+          'shadow-[0_0_30px_rgba(59,130,246,0.5)]',
+          'scale-105',          
+          'bg-[hsl(223,77%,86%)]',
+          'border-blue-400'
+        ],
+        isRelated && [
+          'ring-4 ring-blue-300/70',
+          'shadow-[0_0_20px_rgba(147,197,253,0.3)]',
+          'bg-[hsl(223,77%,87%)]',
+          'border-blue-300'
+        ],
+        // Hover state
+        'hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:scale-[1.02]'
       )}
     >
       {type === 'trilovation' && totalCash !== undefined && (
@@ -145,9 +171,6 @@ export function CustomNode({ data }: CustomNodeProps) {
 
           {type === 'trilovation' && (
             <div className="flex items-center gap-2">
-              <button className="text-sm px-2 py-1.5 bg-[#274690]/10 text-[#274690] rounded-md hover:bg-[#274690]/20 transition-colors whitespace-nowrap">
-                Record
-              </button>
               {dailyCost !== undefined && (
                 <div className="flex items-center gap-1 text-red-500 text-sm">
                   <span>↓</span>
