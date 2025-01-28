@@ -1,4 +1,5 @@
 import type { Database } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth-context';
 
 type User = Database['public']['Tables']['users']['Row'];
 
@@ -7,6 +8,8 @@ interface HeaderProps {
 }
 
 export function Header({ user }: HeaderProps) {
+  const { signOut } = useAuth();
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-[#f5f3f5] border-b border-[#302b27]">
       <div className="h-full px-4 mx-auto max-w-7xl flex items-center justify-between">
@@ -23,6 +26,12 @@ export function Header({ user }: HeaderProps) {
               ${user.capital.toLocaleString()}
             </span>
           </div>
+          <button
+            onClick={signOut}
+            className="px-4 py-1 text-sm font-medium text-[#1b264f] hover:text-[#274690] transition-colors"
+          >
+            Logout
+          </button>
         </div>
       </div>
     </header>
