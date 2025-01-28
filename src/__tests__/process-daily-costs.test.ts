@@ -590,4 +590,95 @@ describe('Process Daily Costs', () => {
     }
   });
 
+  it('should handle trilovation with zero initial funds', async () => {
+    // Create a separate trilovation for this test
+    const { data: zeroFundsTrilovation, error: trilovationError } = await supabase
+      .from('trilovations')
+      .insert({
+        name: 'Zero Initial Funds Trilovation',
+        daily_cost: 100,
+        current_funds: 0,
+      })
+      .select()
+      .single();
+
+    if (trilovationError) throw trilovationError;
+    if (!zeroFundsTrilovation) throw new Error('Failed to create test trilovation');
+
+    try {
+      // Reset TiCoons' capital to initial state
+      await supabase
+        .from('users')
+        .update({ capital: 1000 })
+        .in('id', [ticoon1Id, ticoon2Id]);
+
+      // Set up ownership structure (60/40 split)
+      const { error: ownershipError } = await supabase
+        .from('ticoon_trilovations')
+        .insert([
+          {
+            ticoon_id: ticoon1Id,
+            trilovation_id: zeroFundsTrilovation.id,
+            ownership_percentage: 60,
+          },
+          {
+            ticoon_id: ticoon2Id,
+            trilovation_id: zeroFundsTrilovation.id,
+            ownership_percentage: 40,
+          },
+        ]);
+
+      if (ownershipError) throw ownershipError;
+
+      const testDate = '2024-03-29';
+      const dailyCost = 100;
+
+      // Process the daily cost
+      const { error } = await supabase.rpc('process_trilovation_cost', {
+        p_trilovation_id: zeroFundsTrilovation.id,
+        p_amount: dailyCost,
+        p_date: testDate,
+      });
+
+      expect(error).toBeNull();
+
+      // Verify trilovation funds remained at zero
+      const { data: trilovation } = await supabase
+        .from('trilovations')
+        .select('current_funds')
+        .eq('id', zeroFundsTrilovation.id)
+        .single();
+
+      expect(trilovation?.current_funds).toBe(0);
+
+      // Verify ticoon capitals were reduced according to ownership percentages
+      const { data: ticoons } = await supabase
+        .from('users')
+        .select('id, capital')
+        .in('id', [ticoon1Id, ticoon2Id]);
+
+      const ticoon1 = ticoons!.find(t => t.id === ticoon1Id);
+      const ticoon2 = ticoons!.find(t => t.id === ticoon2Id);
+
+      // Full cost of 100 should be split 60/40
+      expect(ticoon1?.capital).toBe(940); // 1000 - (100 * 0.6)
+      expect(ticoon2?.capital).toBe(960); // 1000 - (100 * 0.4)
+
+      // Verify cost record
+      const { data: costRecords } = await supabase
+        .from('cost_records')
+        .select()
+        .eq('trilovation_id', zeroFundsTrilovation.id)
+        .eq('deduction_date', testDate);
+
+      expect(costRecords).toHaveLength(1);
+      expect(costRecords![0].amount).toBe(100);
+    } finally {
+      // Cleanup
+      await supabase.from('cost_records').delete().eq('trilovation_id', zeroFundsTrilovation.id);
+      await supabase.from('ticoon_trilovations').delete().eq('trilovation_id', zeroFundsTrilovation.id);
+      await supabase.from('trilovations').delete().eq('id', zeroFundsTrilovation.id);
+    }
+  });
+
 }); 

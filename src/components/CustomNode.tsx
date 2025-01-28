@@ -24,7 +24,7 @@ export function CustomNode({ data }: CustomNodeProps) {
       className={cn(
         'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] bg-[#f5f3f5] border-[0.5px] p-4 relative',
         type === 'trilovation' ? 'rounded-2xl w-[400px] h-[180px]' : 'rounded-full w-[240px] h-[100px]',
-        type === 'ticoon' && 'border-[#1b264f]/10 bg-[hsl(227,49%,97%)]',
+        type === 'ticoon' && 'border-[#1b264f]/10 bg-[hsl(227,49%,97%)] w-[240px] h-[70px]',
         type === 'trilovation' && 'border-[#274690]/10 bg-[hsl(222,57%,97%)]',
         type === 'investor' && 'border-[#576ca8]/10 bg-[hsl(224,32%,97%)]',
         runway === 0 && 'border-2 border-red-500/50',
@@ -70,7 +70,10 @@ export function CustomNode({ data }: CustomNodeProps) {
         />
       )}
 
-      <div className="h-full flex flex-col">
+      <div className={cn(
+        "h-full flex flex-col",
+        type === 'ticoon' && "justify-center"
+      )}>
         <div className="text-center">
           <h3 className={cn(
             'font-semibold truncate',
@@ -81,14 +84,17 @@ export function CustomNode({ data }: CustomNodeProps) {
             {label}
           </h3>
           
-          {subLabel && (
+          {subLabel && type !== 'ticoon' && (
             <p className="text-sm text-[#302b27]/70 mt-1 mb-2 line-clamp-2">{subLabel}</p>
           )}
         </div>
         
-        <div className="flex-1" />
-        
-        <div className="w-full h-px bg-[#302b27]/10 mb-2 flex-shrink-0" />
+        {type !== 'ticoon' && (
+          <>
+            <div className="flex-1" />
+            <div className="w-full h-px bg-[#302b27]/10 mb-2 flex-shrink-0" />
+          </>
+        )}
         
         <div className="flex flex-col items-center gap-1.5">
           {capital && (

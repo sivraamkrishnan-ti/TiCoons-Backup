@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/lib/toast-context';
 import { handleError } from '@/lib/handle-error';
+import { useAuth } from '@/lib/auth-context';
 
 interface TransferFundsFormProps {
   trilovationId: string;
@@ -137,6 +138,9 @@ export function CustomEdge({
   markerEnd,
   data,
 }: CustomEdgeProps) {
+  const { user } = useAuth();
+  const currentUserId = user?.id;
+
   if (!data) return null;
 
   const [edgePath] = getBezierPath({
@@ -150,7 +154,12 @@ export function CustomEdge({
 
   const isTrilovationToInvestor = data.sourceType === 'trilovation' && data.targetType === 'investor';
   const isTicoonToTrilovation = data.sourceType === 'ticoon' && data.targetType === 'trilovation';
-  const canInjectCash = (isTrilovationToInvestor && data.investorId) || (isTicoonToTrilovation && data.userId);
+  
+  // Only show button if current user owns this edge
+  const canInjectCash = currentUserId && (
+    (isTrilovationToInvestor && data.investorId === currentUserId) || 
+    (isTicoonToTrilovation && data.userId === currentUserId)
+  );
 
   // Calculate position at 35% of the edge length
   const buttonX = sourceX + (targetX - sourceX) * (isTicoonToTrilovation ? 0.25 : 0.07);
