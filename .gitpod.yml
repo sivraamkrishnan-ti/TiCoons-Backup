@@ -11,6 +11,7 @@ tasks:
         echo "Supabase project already initialized. Skipping initialization."
       fi      
       gp sync-done supabase
+      npx playwright install --with-deps chromium
       npm run dev
       
 
