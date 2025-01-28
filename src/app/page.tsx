@@ -247,7 +247,7 @@ export default function Home() {
             onSuccess: loadData
           },
           style: { 
-            stroke: '#1b264f60',
+            stroke: '#576ca8',
             strokeWidth: 1.5
           }
         });
