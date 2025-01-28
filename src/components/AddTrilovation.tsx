@@ -12,7 +12,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [dailyCost, setDailyCost] = useState('');
-  const [ownershipPercentage, setOwnershipPercentage] = useState('100');
+  const [ownershipPercentage, setOwnershipPercentage] = useState('0');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
@@ -51,7 +51,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
       setName('');
       setDescription('');
       setDailyCost('');
-      setOwnershipPercentage('100');
+      setOwnershipPercentage('0');
       onSuccess?.();
       
       showToast({

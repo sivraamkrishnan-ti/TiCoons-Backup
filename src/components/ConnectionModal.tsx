@@ -34,7 +34,7 @@ export function ConnectionModal({
   onOpenChange,
   onSuccess
 }: ConnectionModalProps) {
-  const [ownershipPercentage, setOwnershipPercentage] = useState('100');
+  const [ownershipPercentage, setOwnershipPercentage] = useState('0');
   const [investmentAmount, setInvestmentAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentOwnership, setCurrentOwnership] = useState<number | null>(null);
@@ -243,7 +243,7 @@ export function ConnectionModal({
                 value={ownershipPercentage}
                 onChange={(e) => setOwnershipPercentage(e.target.value)}
                 required
-                min="0.01"
+                min="0"
                 max={availableOwnership}
                 step="0.01"
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
@@ -285,7 +285,7 @@ export function ConnectionModal({
                   value={ownershipPercentage}
                   onChange={(e) => setOwnershipPercentage(e.target.value)}
                   required
-                  min="0.01"
+                  min="0"
                   max={availableOwnership}
                   step="0.01"
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"
@@ -301,8 +301,8 @@ export function ConnectionModal({
           <button
             type="submit"
             disabled={isSubmitting || 
-              (isTicoonToTrilovation ? !ownershipPercentage : (!investmentAmount || !ownershipPercentage)) ||
-              parseFloat(ownershipPercentage) <= 0 || 
+              (isTicoonToTrilovation ? false : (!investmentAmount || !ownershipPercentage)) ||
+              parseFloat(ownershipPercentage) < 0 || 
               parseFloat(ownershipPercentage) > availableOwnership ||
               (isInvestorToTrilovation && parseFloat(investmentAmount) > (targetNodeData.capital || 0))}
             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
