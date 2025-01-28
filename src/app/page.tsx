@@ -155,8 +155,8 @@ export default function Home() {
 
       // Create nodes with sorted positions
       const ticoonStartX = 100;
-      const trilovationStartX = 500;
-      const investorStartX = 1050;
+      const trilovationStartX = 700;
+      const investorStartX = 1300;
       const startY = 100;
       const ticoonVerticalGap = 150;
       const trilovationVerticalGap = 200;
