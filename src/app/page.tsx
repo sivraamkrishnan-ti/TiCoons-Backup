@@ -460,7 +460,7 @@ export default function Home() {
   }, []); // Empty dependency array - only run once on mount
 
   // Helper function to find connected nodes and edges
-  const findConnectedElements = (nodeId: string) => {
+  const findConnectedElements = useCallback((nodeId: string) => {
     const connectedEdges = edges.filter(
       edge => edge.source === nodeId || edge.target === nodeId
     );
@@ -475,10 +475,10 @@ export default function Home() {
       nodeIds: Array.from(connectedNodeIds),
       edgeIds: connectedEdges.map(edge => edge.id)
     };
-  };
+  }, [edges]);
 
   // Update nodes and edges with selection state
-  const updateNodesWithSelection = (nodeId: string | null) => {
+  const updateNodesWithSelection = useCallback((nodeId: string | null) => {
     if (!nodeId) {
       // Clear all selections
       setNodes(nodes => nodes.map(node => ({
@@ -510,20 +510,20 @@ export default function Home() {
         isHighlighted: connectedEdgeIds.includes(edge.id)
       }
     })));
-  };
+  }, [findConnectedElements]);
 
   // Handle node selection
   const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     const newSelectedId = node.id === selectedNodeId ? null : node.id;
     setSelectedNodeId(newSelectedId);
     updateNodesWithSelection(newSelectedId);
-  }, [selectedNodeId]);
+  }, [selectedNodeId, updateNodesWithSelection]);
 
   // Clear selection when clicking on the canvas
   const onPaneClick = useCallback(() => {
     setSelectedNodeId(null);
     updateNodesWithSelection(null);
-  }, []);
+  }, [updateNodesWithSelection]);
 
   return (
     <ProtectedRoute>
