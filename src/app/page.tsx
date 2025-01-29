@@ -161,7 +161,7 @@ export default function Home() {
       const trilovationStartX = 700;
       const investorStartX = 1300;
       const startY = 100;
-      const ticoonVerticalGap = 150;
+      const ticoonVerticalGap = 75;
       const trilovationVerticalGap = 200;
       const investorVerticalGap = 150;
 
