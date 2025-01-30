@@ -12,7 +12,6 @@ import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useProfile } from '@/lib/hooks/useProfile';
 import { FilterPanel } from '@/components/FilterPanel';
-import { usePostHog } from 'posthog-js/react';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -43,7 +42,6 @@ const edgeTypes = {
 export default function Home() {
   const { user, loading: authLoading } = useAuth();
   const { dbUser, loading: profileLoading } = useProfile();
-  const posthog = usePostHog();
   const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [viewport, setViewport] = useState<Viewport>({
@@ -324,31 +322,12 @@ export default function Home() {
     }
   }, [statusFilter, user, dbUser, loadData]);
 
-  // Add PostHog identification when user is loaded
-  useEffect(() => {
-    if (dbUser && !profileLoading) {
-      posthog?.identify(dbUser.id, {
-        email: dbUser.email,
-        name: dbUser.full_name,
-        role: dbUser.role
-      });
-    }
-  }, [dbUser, profileLoading, posthog]);
-
   const onConnect = useCallback((connection: Connection) => {
     // Extract node types from the connection
     const sourceNode = nodes.find(n => n.id === connection.source);
     const targetNode = nodes.find(n => n.id === connection.target);
     
     if (!sourceNode || !targetNode) return;
-
-    // Track connection attempt
-    posthog?.capture('connection_attempt', {
-      sourceType: sourceNode.data.type,
-      targetType: targetNode.data.type,
-      sourceId: connection.source,
-      targetId: connection.target
-    });
 
     // Get the investor ID from the node ID if it's an investor node
     const investorId = targetNode.data.type === 'investor' ? targetNode.id.replace('investor-', '') : 
@@ -377,7 +356,7 @@ export default function Home() {
       }
     });
     setIsConnectionModalOpen(true);
-  }, [nodes, posthog]);
+  }, [nodes]); // Keep only necessary dependencies
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
@@ -533,29 +512,12 @@ export default function Home() {
     })));
   }, [findConnectedElements]);
 
-  // Track node selection
+  // Handle node selection
   const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     const newSelectedId = node.id === selectedNodeId ? null : node.id;
     setSelectedNodeId(newSelectedId);
     updateNodesWithSelection(newSelectedId);
-
-    if (newSelectedId) {
-      posthog?.capture('node_selected', {
-        nodeId: node.id,
-        nodeType: node.data.type,
-        nodeLabel: node.data.label
-      });
-    }
-  }, [selectedNodeId, updateNodesWithSelection, posthog]);
-
-  // Track filter changes
-  useEffect(() => {
-    if (statusFilter !== null) {
-      posthog?.capture('filter_changed', {
-        newFilter: statusFilter
-      });
-    }
-  }, [statusFilter, posthog]);
+  }, [selectedNodeId, updateNodesWithSelection]);
 
   // Clear selection when clicking on the canvas
   const onPaneClick = useCallback(() => {
