@@ -163,8 +163,8 @@ export function CustomEdge({
   );
 
   // Calculate position at 35% of the edge length
-  const buttonX = sourceX + (targetX - sourceX) * (isTicoonToTrilovation ? 0.25 : 0.07);
-  const buttonY = sourceY + (targetY - sourceY) * (isTicoonToTrilovation ? 0.25 : 0.07);
+  const buttonX = sourceX + (targetX - sourceX) * (isTicoonToTrilovation ? 0.90 : 0.07);
+  const buttonY = sourceY + (targetY - sourceY) * (isTicoonToTrilovation ? 0.90 : 0.07);
 
   // Get the appropriate button label based on the edge type
   const buttonLabel = isTicoonToTrilovation ? '$$ >' : '< $$';
