@@ -12,6 +12,7 @@ import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useProfile } from '@/lib/hooks/useProfile';
 import { FilterPanel } from '@/components/FilterPanel';
+import { posthog, PostHogProvider } from '../lib/posthog';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -323,11 +324,18 @@ export default function Home() {
   }, [statusFilter, user, dbUser, loadData]);
 
   const onConnect = useCallback((connection: Connection) => {
-    // Extract node types from the connection
     const sourceNode = nodes.find(n => n.id === connection.source);
     const targetNode = nodes.find(n => n.id === connection.target);
     
     if (!sourceNode || !targetNode) return;
+
+    // Track connection attempt
+    posthog.capture('connection_attempt', {
+      sourceType: sourceNode.data.type,
+      targetType: targetNode.data.type,
+      sourceLabel: sourceNode.data.label,
+      targetLabel: targetNode.data.label
+    });
 
     // Get the investor ID from the node ID if it's an investor node
     const investorId = targetNode.data.type === 'investor' ? targetNode.id.replace('investor-', '') : 
@@ -356,11 +364,19 @@ export default function Home() {
       }
     });
     setIsConnectionModalOpen(true);
-  }, [nodes]); // Keep only necessary dependencies
+  }, [nodes]);
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
     setViewport(viewport);
+    // Debounce viewport tracking to avoid too many events
+    const debounceTimeout = setTimeout(() => {
+      posthog.capture('viewport_change', {
+        zoom: viewport.zoom,
+        position: { x: viewport.x, y: viewport.y }
+      });
+    }, 1000);
+    return () => clearTimeout(debounceTimeout);
   }, []);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
@@ -372,8 +388,12 @@ export default function Home() {
   }, []);
 
   const onNodeDragStop = useCallback((_: React.MouseEvent, node: Node<NodeData>) => {
-    // Optional: Save node position to backend here
-    console.log('Node position updated:', node);
+    // Track node drag
+    posthog.capture('node_drag', {
+      nodeType: node.data.type,
+      nodeLabel: node.data.label,
+      newPosition: node.position
+    });
   }, []);
 
   // Setup real-time subscriptions
@@ -517,6 +537,13 @@ export default function Home() {
     const newSelectedId = node.id === selectedNodeId ? null : node.id;
     setSelectedNodeId(newSelectedId);
     updateNodesWithSelection(newSelectedId);
+
+    // Track node click
+    posthog.capture('node_click', {
+      nodeType: node.data.type,
+      nodeLabel: node.data.label,
+      isDeselect: newSelectedId === null
+    });
   }, [selectedNodeId, updateNodesWithSelection]);
 
   // Clear selection when clicking on the canvas
@@ -525,56 +552,67 @@ export default function Home() {
     updateNodesWithSelection(null);
   }, [updateNodesWithSelection]);
 
+  // Track filter changes
+  useEffect(() => {
+    if (statusFilter) {
+      posthog.capture('filter_change', {
+        newFilter: statusFilter
+      });
+    }
+  }, [statusFilter]);
+
   return (
-    <ProtectedRoute>
-      <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
-        {dbUser && <Header user={dbUser} />}
-        <ReactFlowProvider>
-          <div className="flex-1 p-4 pt-16">
-            <FilterPanel onStatusChange={setStatusFilter} />
-            {!isDataLoading && (
-              <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
-                <ReactFlow
-                  nodes={nodes}
-                  edges={edges}
-                  onNodesChange={onNodesChange}
-                  onEdgesChange={onEdgesChange}
-                  onConnect={onConnect}
-                  nodeTypes={nodeTypes}
-                  edgeTypes={edgeTypes}
-                  onNodeDragStop={onNodeDragStop}
-                  onNodeClick={onNodeClick}
-                  onPaneClick={onPaneClick}
-                  fitView
-                  defaultViewport={viewport}
-                  onViewportChange={onViewportChange}
-                  minZoom={0.1}
-                  maxZoom={1.5}
-                  fitViewOptions={{
-                    padding: 0.2,
-                    duration: 200
-                  }}
-                >
-                  <Background />
-                  <Controls />
-                </ReactFlow>
-              </div>
-            )}
-          </div>
-        </ReactFlowProvider>
-        {isConnectionModalOpen && pendingConnection && (
-          <ConnectionModal
-            isOpen={isConnectionModalOpen}
-            onOpenChange={setIsConnectionModalOpen}
-            sourceNodeData={pendingConnection.sourceNodeData}
-            targetNodeData={pendingConnection.targetNodeData}
-            onSuccess={() => {
-              setIsConnectionModalOpen(false);
-              loadData();
-            }}
-          />
-        )}
-      </div>
-    </ProtectedRoute>
+    <PostHogProvider>
+      <ProtectedRoute>
+        <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
+          {dbUser && <Header user={dbUser} />}
+          <ReactFlowProvider>
+            <div className="flex-1 p-4 pt-16">
+              <FilterPanel onStatusChange={setStatusFilter} />
+              {!isDataLoading && (
+                <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
+                  <ReactFlow
+                    nodes={nodes}
+                    edges={edges}
+                    onNodesChange={onNodesChange}
+                    onEdgesChange={onEdgesChange}
+                    onConnect={onConnect}
+                    nodeTypes={nodeTypes}
+                    edgeTypes={edgeTypes}
+                    onNodeDragStop={onNodeDragStop}
+                    onNodeClick={onNodeClick}
+                    onPaneClick={onPaneClick}
+                    fitView
+                    defaultViewport={viewport}
+                    onViewportChange={onViewportChange}
+                    minZoom={0.1}
+                    maxZoom={1.5}
+                    fitViewOptions={{
+                      padding: 0.2,
+                      duration: 200
+                    }}
+                  >
+                    <Background />
+                    <Controls />
+                  </ReactFlow>
+                </div>
+              )}
+            </div>
+          </ReactFlowProvider>
+          {isConnectionModalOpen && pendingConnection && (
+            <ConnectionModal
+              isOpen={isConnectionModalOpen}
+              onOpenChange={setIsConnectionModalOpen}
+              sourceNodeData={pendingConnection.sourceNodeData}
+              targetNodeData={pendingConnection.targetNodeData}
+              onSuccess={() => {
+                setIsConnectionModalOpen(false);
+                loadData();
+              }}
+            />
+          )}
+        </div>
+      </ProtectedRoute>
+    </PostHogProvider>
   );
 }
