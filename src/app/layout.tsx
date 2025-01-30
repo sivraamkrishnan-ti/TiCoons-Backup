@@ -1,6 +1,8 @@
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { ToastContextProvider } from '@/lib/toast-context';
+import { PostHogProvider } from '../lib/posthog'
+import PostHogPageview from '@/components/PostHogPageview';
 
 export default function RootLayout({
   children,
@@ -10,11 +12,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full">
       <body className="h-full m-0 p-0">
-        <AuthProvider>
-          <ToastContextProvider>
-            {children}
-          </ToastContextProvider>
-        </AuthProvider>
+          <AuthProvider>
+        <PostHogProvider>
+            <ToastContextProvider>
+              <PostHogPageview />
+              {children}
+            </ToastContextProvider>
+        </PostHogProvider>
+          </AuthProvider>
       </body>
     </html>
   );
