@@ -18,11 +18,12 @@ interface CustomNodeProps {
   };
 }
 
-export function CustomNode({ data }: CustomNodeProps) {
+export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
   const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated } = data;
   
   return (
     <div
+      data-testid={id}
       className={cn(
         'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] border-[0.5px] p-4 relative transition-all duration-200',
         // Base background colors

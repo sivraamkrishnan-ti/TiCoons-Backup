@@ -1,0 +1,27 @@
+{
+  "project": {
+    "type": "web",
+    "description": "Modern web application with focus on clean architecture and type safety"
+  },
+  "coding_standards": {
+    "formatting": {
+      "indentation": "2 spaces",
+      "maxLineLength": 80,
+      "quoteStyle": "double",
+      "semicolons": true
+    }
+  },
+  "architecture": [
+    "Type safety is key. Use defensively typed functions and variables.",
+    "Avoid database (sql) functions unless absolutely required for transactional guarantees. If you add them also add tests.",
+    "Write unit tests only for complex functions. Simple functions can be tested by integration tests.",
+    "Use Vitest for unit tests. Use Playwright for integration tests."
+  ],
+  "testing":  [
+      "Update and add Playwright tests for new or change features.",
+      "Use Vitest to test DB functions.",
+      "Use React Testing Library for component tests",      
+      "When writing and debugging tests, run them and inspect the results stored in test-results/ folder. The screenshots and data are useful. Also look at the playwright-report/ folder. The traces and data are very useful.",
+      "Alway run Playwright tests in headless mode (which is the default) and skip the launching of the show-report webserver  by using --reporter=list"
+    ]
+}

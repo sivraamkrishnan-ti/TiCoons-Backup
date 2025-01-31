@@ -1,6 +1,15 @@
 tasks:
   - name: Install Dependencies & Start Dev Server
+    init: |
+      # Download and install Deno
+      export DENO_INSTALL="/workspace/.deno"
+      curl -fsSL https://deno.land/x/install/install.sh > install_deno.sh
+      sh install_deno.sh -y
+      rm install_deno.sh
     command: |
+      # unlike /workspace, these files do not persist after the workspace is closed
+      echo 'export DENO_INSTALL="/workspace/.deno"' >> ~/.bashrc
+      echo 'export PATH="$DENO_INSTALL/bin:$PATH"' >> ~/.bashrc
       npm install
       wget https://github.com/supabase/cli/releases/download/v2.2.1/supabase_2.2.1_linux_amd64.deb
       sudo dpkg -i supabase_2.2.1_linux_amd64.deb 
@@ -27,6 +36,7 @@ vscode:
     - prisma.prisma
     - github.copilot
     - github.copilot-chat
+    - ms-playwright.playwright
 
 ports:
   - port: 3000

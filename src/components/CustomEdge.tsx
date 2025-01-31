@@ -1,4 +1,4 @@
-import { BaseEdge, EdgeProps, getBezierPath } from '@xyflow/react';
+import { EdgeProps, getBezierPath } from '@xyflow/react';
 import { FormDialog } from './FormDialog';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -129,6 +129,7 @@ type CustomEdgeProps = EdgeProps & {
 };
 
 export function CustomEdge({
+  id,
   sourceX,
   sourceY,
   targetX,
@@ -136,8 +137,8 @@ export function CustomEdge({
   sourcePosition,
   targetPosition,
   style = {},
-  markerEnd,
   data,
+  markerEnd,
 }: CustomEdgeProps) {
   const { user } = useAuth();
   const currentUserId = user?.id;
@@ -179,7 +180,14 @@ export function CustomEdge({
 
   return (
     <>
-      <BaseEdge path={edgePath} markerEnd={markerEnd} style={edgeStyle} />
+      <path
+        data-testid={`edge-${id}`}
+        id={id}
+        style={edgeStyle}
+        className="react-flow__edge-path"
+        d={edgePath}
+        markerEnd={markerEnd}
+      />
       {canInjectCash && data.trilovationId && (
         <foreignObject
           width={120}

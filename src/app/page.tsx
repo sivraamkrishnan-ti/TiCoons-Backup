@@ -8,11 +8,12 @@ import { CustomEdge } from '@/components/CustomEdge';
 import { Header } from '@/components/Header';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
-import { ConnectionModal } from '@/components/ConnectionModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useProfile } from '@/lib/hooks/useProfile';
 import { FilterPanel } from '@/components/FilterPanel';
-import { posthog, PostHogProvider } from '../lib/posthog';
+import { usePostHog } from 'posthog-js/react';
+import { useToast } from '@/lib/toast-context';
+import { handleError } from '@/lib/handle-error';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -43,6 +44,8 @@ const edgeTypes = {
 export default function Home() {
   const { user, loading: authLoading } = useAuth();
   const { dbUser, loading: profileLoading } = useProfile();
+  const posthog = usePostHog();
+  const { showToast } = useToast();
   const [nodes, setNodes] = useState<Node<NodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [viewport, setViewport] = useState<Viewport>({
@@ -50,11 +53,6 @@ export default function Home() {
     y: 0,
     zoom: 0.8
   });
-  const [pendingConnection, setPendingConnection] = useState<{
-    sourceNodeData: NodeData;
-    targetNodeData: NodeData;
-  } | null>(null);
-  const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(false);
   const hasLoadedRef = useRef(false);
   const loadDataRef = useRef<(() => Promise<void>) | null>(null);
@@ -323,7 +321,7 @@ export default function Home() {
     }
   }, [statusFilter, user, dbUser, loadData]);
 
-  const onConnect = useCallback((connection: Connection) => {
+  const onConnect = useCallback(async (connection: Connection) => {
     const sourceNode = nodes.find(n => n.id === connection.source);
     const targetNode = nodes.find(n => n.id === connection.target);
     
@@ -337,11 +335,6 @@ export default function Home() {
       targetLabel: targetNode.data.label
     });
 
-    // Get the investor ID from the node ID if it's an investor node
-    const investorId = targetNode.data.type === 'investor' ? targetNode.id.replace('investor-', '') : 
-                      sourceNode.data.type === 'investor' ? sourceNode.id.replace('investor-', '') : 
-                      undefined;
-
     // Only allow valid connections
     const isValidConnection = (
       // TiCoon -> Trilovation
@@ -350,21 +343,70 @@ export default function Home() {
       (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor')
     );
 
-    if (!isValidConnection) return;
+    if (!isValidConnection) {
+      showToast(handleError(new Error("Only TiCoon -> Trilovation and Trilovation -> Investor connections are allowed.")));
+      return;
+    }
 
-    // Store the connection details and open the modal
-    setPendingConnection({
-      sourceNodeData: {
-        ...sourceNode.data,
-        userId: sourceNode.data.type === 'investor' ? investorId : sourceNode.data.userId
-      },
-      targetNodeData: {
-        ...targetNode.data,
-        userId: targetNode.data.type === 'investor' ? investorId : targetNode.data.userId
+    // Verify node ownership
+    if (sourceNode.data.type === 'ticoon' && sourceNode.data.userId !== user?.id) {
+      showToast(handleError(new Error("You can only connect TiCoons that belong to you.")));
+      return;
+    }
+
+    if (targetNode.data.type === 'investor' && targetNode.data.userId !== user?.id) {
+      showToast(handleError(new Error("You can only connect to Investors that belong to you.")));
+      return;
+    }
+
+    try {
+      if (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') {
+        // Create TiCoon-Trilovation relationship with 0% ownership
+        const { error: relationshipError } = await supabase
+          .from('ticoon_trilovations')
+          .insert({
+            ticoon_id: sourceNode.data.userId,
+            trilovation_id: targetNode.data.trilovationId,
+            ownership_percentage: 0
+          });
+
+        if (relationshipError) throw relationshipError;
+
+        showToast({
+          title: "Success",
+          description: "TiCoon connected to Trilovation successfully",
+          variant: "default"
+        });
+      } else if (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor') {
+        // Make investment with 0 amount and 0% ownership
+        const { error: investmentError } = await supabase.rpc('make_investment', {
+          p_investor_id: targetNode.data.userId,
+          p_trilovation_id: sourceNode.data.trilovationId,
+          p_amount: 0,
+          p_ownership_percentage: 0
+        });
+
+        if (investmentError) throw investmentError;
+
+        showToast({
+          title: "Success",
+          description: "Investment connection created successfully",
+          variant: "default"
+        });
       }
-    });
-    setIsConnectionModalOpen(true);
-  }, [nodes]);
+
+      // Reload data after successful connection
+      loadData();
+    } catch (error) {
+      console.error('Error creating connection:', error);
+      showToast(handleError(error));
+      posthog.capture('connection_error', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        sourceType: sourceNode.data.type,
+        targetType: targetNode.data.type
+      });
+    }
+  }, [nodes, loadData, posthog, user?.id, showToast]);
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
@@ -562,57 +604,44 @@ export default function Home() {
   }, [statusFilter]);
 
   return (
-    <PostHogProvider>
-      <ProtectedRoute>
-        <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
-          {dbUser && <Header user={dbUser} />}
-          <ReactFlowProvider>
-            <div className="flex-1 p-4 pt-16">
-              <FilterPanel onStatusChange={setStatusFilter} />
-              {!isDataLoading && (
-                <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
-                  <ReactFlow
-                    nodes={nodes}
-                    edges={edges}
-                    onNodesChange={onNodesChange}
-                    onEdgesChange={onEdgesChange}
-                    onConnect={onConnect}
-                    nodeTypes={nodeTypes}
-                    edgeTypes={edgeTypes}
-                    onNodeDragStop={onNodeDragStop}
-                    onNodeClick={onNodeClick}
-                    onPaneClick={onPaneClick}
-                    fitView
-                    defaultViewport={viewport}
-                    onViewportChange={onViewportChange}
-                    minZoom={0.1}
-                    maxZoom={1.5}
-                    fitViewOptions={{
-                      padding: 0.2,
-                      duration: 200
-                    }}
-                  >
-                    <Background />
-                    <Controls />
-                  </ReactFlow>
-                </div>
-              )}
-            </div>
-          </ReactFlowProvider>
-          {isConnectionModalOpen && pendingConnection && (
-            <ConnectionModal
-              isOpen={isConnectionModalOpen}
-              onOpenChange={setIsConnectionModalOpen}
-              sourceNodeData={pendingConnection.sourceNodeData}
-              targetNodeData={pendingConnection.targetNodeData}
-              onSuccess={() => {
-                setIsConnectionModalOpen(false);
-                loadData();
-              }}
-            />
-          )}
-        </div>
-      </ProtectedRoute>
-    </PostHogProvider>
+    <ProtectedRoute>
+      <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
+        {dbUser && <Header user={dbUser} />}
+        <ReactFlowProvider>
+          <div className="flex-1 p-4 pt-16">
+            <FilterPanel onStatusChange={setStatusFilter} />
+            {!isDataLoading && (
+              <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
+                <ReactFlow
+                  data-testid="react-flow"
+                  nodes={nodes}
+                  edges={edges}
+                  onNodesChange={onNodesChange}
+                  onEdgesChange={onEdgesChange}
+                  onConnect={onConnect}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  onNodeDragStop={onNodeDragStop}
+                  onNodeClick={onNodeClick}
+                  onPaneClick={onPaneClick}
+                  fitView
+                  defaultViewport={viewport}
+                  onViewportChange={onViewportChange}
+                  minZoom={0.1}
+                  maxZoom={1.5}
+                  fitViewOptions={{
+                    padding: 0.2,
+                    duration: 200
+                  }}
+                >
+                  <Background />
+                  <Controls />
+                </ReactFlow>
+              </div>
+            )}
+          </div>
+        </ReactFlowProvider>
+      </div>
+    </ProtectedRoute>
   );
 }
