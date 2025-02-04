@@ -12,7 +12,6 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [dailyCost, setDailyCost] = useState('');
-  const [ownershipPercentage, setOwnershipPercentage] = useState('0');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
@@ -41,8 +40,7 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
         .from('ticoon_trilovations')
         .insert({
           ticoon_id: ticoonId,
-          trilovation_id: trilovation.id,
-          ownership_percentage: parseFloat(ownershipPercentage)
+          trilovation_id: trilovation.id
         });
 
       if (relationshipError) throw relationshipError;
@@ -51,7 +49,6 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
       setName('');
       setDescription('');
       setDailyCost('');
-      setOwnershipPercentage('0');
       onSuccess?.();
       
       showToast({
@@ -107,23 +104,6 @@ export function AddTrilovation({ ticoonId, onSuccess }: AddTrilovationProps) {
           onChange={(e) => setDailyCost(e.target.value)}
           required
           min="0"
-          step="0.01"
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="ownershipPercentage" className="block text-sm font-medium text-gray-700">
-          Ownership Percentage
-        </label>
-        <input
-          type="number"
-          id="ownershipPercentage"
-          value={ownershipPercentage}
-          onChange={(e) => setOwnershipPercentage(e.target.value)}
-          required
-          min="0"
-          max="100"
           step="0.01"
           className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
         />

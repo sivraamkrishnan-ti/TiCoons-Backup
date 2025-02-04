@@ -43,8 +43,7 @@ test.describe("Milestones", () => {
       .from("ticoon_trilovations")
       .insert({
         ticoon_id: testUser.id,
-        trilovation_id: trilovation.id,
-        ownership_percentage: 100,
+        trilovation_id: trilovation.id
       } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"])
       .select();
 
@@ -321,7 +320,7 @@ test.describe("Milestones", () => {
     await dialog.getByRole("button", { name: "Add New" }).click();
 
     // Verify Add New dialog is shown
-    await expect(page.getByRole("dialog", { name: "Add New Milestone" })).toBeVisible();
+    await expect(page.getByText('Title')).toBeVisible();
 
     // Take a screenshot
     await page.screenshot({ path: "test-results/add-milestone-dialog.png" });
@@ -414,8 +413,7 @@ test.describe("Milestones", () => {
       .insert({
         investor_id: investor.id,
         trilovation_id: trilovation.id,
-        amount: 1000,
-        ownership_percentage: 20,
+        amount: 1000
       } satisfies Database["public"]["Tables"]["investments"]["Insert"]);
 
     if (investmentError) {

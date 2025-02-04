@@ -100,7 +100,6 @@ export type Database = {
           id: string
           investment_date: string
           investor_id: string
-          ownership_percentage: number
           trilovation_id: string
         }
         Insert: {
@@ -109,7 +108,6 @@ export type Database = {
           id?: string
           investment_date?: string
           investor_id: string
-          ownership_percentage: number
           trilovation_id: string
         }
         Update: {
@@ -118,7 +116,6 @@ export type Database = {
           id?: string
           investment_date?: string
           investor_id?: string
-          ownership_percentage?: number
           trilovation_id?: string
         }
         Relationships: [
@@ -218,21 +215,18 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          ownership_percentage: number
           ticoon_id: string
           trilovation_id: string
         }
         Insert: {
           created_at?: string
           id?: string
-          ownership_percentage: number
           ticoon_id: string
           trilovation_id: string
         }
         Update: {
           created_at?: string
           id?: string
-          ownership_percentage?: number
           ticoon_id?: string
           trilovation_id?: string
         }
@@ -417,24 +411,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      make_investment:
-        | {
-            Args: {
-              p_investor_id: string
-              p_trilovation_id: string
-              p_amount: number
-            }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              p_investor_id: string
-              p_trilovation_id: string
-              p_amount: number
-              p_ownership_percentage: number
-            }
-            Returns: Json
-          }
+      make_investment: {
+        Args: {
+          p_investor_id: string
+          p_trilovation_id: string
+          p_amount: number
+        }
+        Returns: Json
+      }
       process_trilovation_cost: {
         Args: {
           p_trilovation_id: string

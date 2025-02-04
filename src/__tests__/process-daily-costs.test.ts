@@ -75,19 +75,17 @@ describe('Process Daily Costs', () => {
 
       trilovationId = trilovation.id;
 
-      // Associate TiCoons with ownership
+      // Associate TiCoons
       const { error: error4 } = await supabase
         .from('ticoon_trilovations')
         .insert([
           {
             ticoon_id: ticoon1Id,
             trilovation_id: trilovationId,
-            ownership_percentage: 60,
           },
           {
             ticoon_id: ticoon2Id,
             trilovation_id: trilovationId,
-            ownership_percentage: 40,
           },
         ]);
 
@@ -167,7 +165,7 @@ describe('Process Daily Costs', () => {
     expect(costRecords).toHaveLength(0);
   });
 
-  it('should handle insufficient funds by distributing shortfall to TiCoons', async () => {
+  it('should handle insufficient funds by distributing shortfall to TiCoons equally', async () => {
     const testDate = '2024-03-25'; // Monday
     
     const { error } = await supabase.rpc('process_trilovation_cost', {
@@ -196,9 +194,9 @@ describe('Process Daily Costs', () => {
     const ticoon1 = ticoons!.find(t => t.id === ticoon1Id);
     const ticoon2 = ticoons!.find(t => t.id === ticoon2Id);
 
-    // Shortfall was 50, split 60/40
-    expect(ticoon1?.capital).toBe(970); // 1000 - (50 * 0.6)
-    expect(ticoon2?.capital).toBe(980); // 1000 - (50 * 0.4)
+    // Shortfall was 50, split equally
+    expect(ticoon1?.capital).toBe(975); // 1000 - (50 * 0.5)
+    expect(ticoon2?.capital).toBe(975); // 1000 - (50 * 0.5)
 
     // Check cost records - should have two records:
     // 1. The initial funds usage (150)
@@ -379,12 +377,12 @@ describe('Process Daily Costs', () => {
     expect(costRecords![0].amount).toBe(100);
   });
 
-  it('should handle one TiCoon with 0% ownership', async () => {
+  it('should handle equal distribution of costs', async () => {
     // Create a separate trilovation and ticoons for this test
-    const { data: zeroOwnershipTrilovation, error: trilovationError } = await supabase
+    const { data: equalDistributionTrilovation, error: trilovationError } = await supabase
       .from('trilovations')
       .insert({
-        name: 'Zero Ownership Test Trilovation',
+        name: 'Equal Distribution Test Trilovation',
         daily_cost: 100,
         current_funds: 50,
       })
@@ -392,12 +390,12 @@ describe('Process Daily Costs', () => {
       .single();
 
     if (trilovationError) throw trilovationError;
-    if (!zeroOwnershipTrilovation) throw new Error('Failed to create test trilovation');
+    if (!equalDistributionTrilovation) throw new Error('Failed to create test trilovation');
 
     const { data: testTicoon3, error: ticoonError } = await supabase
       .from('users')
       .insert({
-        email: 'test_ticoon3_zero_ownership@test.com',
+        email: 'test_ticoon3_equal_dist@test.com',
         role: 'ticoon',
         capital: 1000,
         full_name: 'Test TiCoon 3'
@@ -407,32 +405,30 @@ describe('Process Daily Costs', () => {
 
     if (ticoonError) {
       // Clean up the trilovation if ticoon creation fails
-      await supabase.from('trilovations').delete().eq('id', zeroOwnershipTrilovation.id);
+      await supabase.from('trilovations').delete().eq('id', equalDistributionTrilovation.id);
       throw ticoonError;
     }
     if (!testTicoon3) {
-      await supabase.from('trilovations').delete().eq('id', zeroOwnershipTrilovation.id);
+      await supabase.from('trilovations').delete().eq('id', equalDistributionTrilovation.id);
       throw new Error('Failed to create test ticoon');
     }
 
     try {
-      // Set up ownership structure
-      const { error: ownershipError } = await supabase
+      // Set up equal distribution structure
+      const { error: relationshipError } = await supabase
         .from('ticoon_trilovations')
         .insert([
           {
             ticoon_id: testTicoon3.id,
-            trilovation_id: zeroOwnershipTrilovation.id,
-            ownership_percentage: 100,
+            trilovation_id: equalDistributionTrilovation.id,
           },
           {
             ticoon_id: ticoon1Id,
-            trilovation_id: zeroOwnershipTrilovation.id,
-            ownership_percentage: 0,
+            trilovation_id: equalDistributionTrilovation.id,
           },
         ]);
 
-      if (ownershipError) throw ownershipError;
+      if (relationshipError) throw relationshipError;
 
       const testDate = '2024-03-29'; // Friday 
       
@@ -440,12 +436,12 @@ describe('Process Daily Costs', () => {
       const { data: initialState } = await supabase
         .from('trilovations')
         .select('current_funds')
-        .eq('id', zeroOwnershipTrilovation.id)
+        .eq('id', equalDistributionTrilovation.id)
         .single();
       expect(initialState?.current_funds).toBe(50);
 
       const { error } = await supabase.rpc('process_trilovation_cost', {
-        p_trilovation_id: zeroOwnershipTrilovation.id,
+        p_trilovation_id: equalDistributionTrilovation.id,
         p_amount: 100,
         p_date: testDate,
       });
@@ -456,7 +452,7 @@ describe('Process Daily Costs', () => {
       const { data: costRecords } = await supabase
         .from('cost_records')
         .select()
-        .eq('trilovation_id', zeroOwnershipTrilovation.id)
+        .eq('trilovation_id', equalDistributionTrilovation.id)
         .eq('deduction_date', testDate);
 
       console.log('Cost records:', costRecords);
@@ -465,7 +461,7 @@ describe('Process Daily Costs', () => {
       const { data: finalState } = await supabase
         .from('trilovations')
         .select('current_funds')
-        .eq('id', zeroOwnershipTrilovation.id)
+        .eq('id', equalDistributionTrilovation.id)
         .single();
 
       console.log('Final trilovation funds:', finalState?.current_funds);
@@ -482,111 +478,15 @@ describe('Process Daily Costs', () => {
       console.log('TiCoon3 capital:', ticoon3?.capital);
       console.log('TiCoon1 capital:', ticoon1?.capital);
 
-      // Shortfall was 50, all goes to TiCoon3
-      expect(ticoon3?.capital).toBe(950); // 1000 - 50
-      expect(ticoon1?.capital).toBe(1000); // Unchanged
-    } finally {
-      // Cleanup - ensure this runs even if test fails
-      await supabase.from('cost_records').delete().eq('trilovation_id', zeroOwnershipTrilovation.id);
-      await supabase.from('ticoon_trilovations').delete().eq('trilovation_id', zeroOwnershipTrilovation.id);
-      await supabase.from('trilovations').delete().eq('id', zeroOwnershipTrilovation.id);
-      await supabase.from('users').delete().eq('id', testTicoon3.id);
-    }
-  });
-
-  it('should handle all TiCoons with 0% ownership', async () => {
-    // Create a separate trilovation for this test
-    const { data: allZeroTrilovation, error: trilovationError } = await supabase
-      .from('trilovations')
-      .insert({
-        name: 'All Zero Ownership Test Trilovation',
-        daily_cost: 100,
-        current_funds: 50,
-      })
-      .select()
-      .single();
-
-    if (trilovationError) throw trilovationError;
-    if (!allZeroTrilovation) throw new Error('Failed to create test trilovation');
-
-    try {
-      // Set up all zero ownership structure
-      const { error: ownershipError } = await supabase
-        .from('ticoon_trilovations')
-        .insert([
-          {
-            ticoon_id: ticoon1Id,
-            trilovation_id: allZeroTrilovation.id,
-            ownership_percentage: 0,
-          },
-          {
-            ticoon_id: ticoon2Id,
-            trilovation_id: allZeroTrilovation.id,
-            ownership_percentage: 0,
-          },
-        ]);
-
-      if (ownershipError) throw ownershipError;
-
-      // Verify initial ownership setup
-      const { data: ownershipRecords } = await supabase
-        .from('ticoon_trilovations')
-        .select('ownership_percentage')
-        .eq('trilovation_id', allZeroTrilovation.id);
-
-      expect(ownershipRecords).toHaveLength(2);
-      expect(ownershipRecords!.every(record => record.ownership_percentage === 0)).toBe(true);
-
-      const testDate = '2024-03-29';
-    
-      const { error } = await supabase.rpc('process_trilovation_cost', {
-        p_trilovation_id: allZeroTrilovation.id,
-        p_amount: 100,
-        p_date: testDate,
-      });
-
-      // Should succeed since we now handle 0% ownership as equal distribution
-      expect(error).toBeNull();
-
-      // Verify trilovation funds were reduced
-      const { data: trilovation } = await supabase
-        .from('trilovations')
-        .select('current_funds')
-        .eq('id', allZeroTrilovation.id)
-        .single();
-
-      expect(trilovation?.current_funds).toBe(0); // Used all 50 funds
-
-      // Verify ticoon capitals were reduced equally
-      const { data: ticoons } = await supabase
-        .from('users')
-        .select('id, capital')
-        .in('id', [ticoon1Id, ticoon2Id]);
-
-      const ticoon1 = ticoons!.find(t => t.id === ticoon1Id);
-      const ticoon2 = ticoons!.find(t => t.id === ticoon2Id);
-
       // Shortfall was 50, split equally between two TiCoons
+      expect(ticoon3?.capital).toBe(975); // 1000 - (50/2)
       expect(ticoon1?.capital).toBe(975); // 1000 - (50/2)
-      expect(ticoon2?.capital).toBe(975); // 1000 - (50/2)
-
-      // Verify cost records
-      const { data: costRecords } = await supabase
-        .from('cost_records')
-        .select()
-        .eq('trilovation_id', allZeroTrilovation.id)
-        .eq('deduction_date', testDate);
-
-      expect(costRecords).toHaveLength(2); // One for funds use, one for shortfall
-      const fundsCost = costRecords!.find(r => r.amount === 50);
-      const shortfallCost = costRecords!.find(r => r.amount === 50);
-      expect(fundsCost).toBeDefined();
-      expect(shortfallCost).toBeDefined();
     } finally {
       // Cleanup - ensure this runs even if test fails
-      await supabase.from('cost_records').delete().eq('trilovation_id', allZeroTrilovation.id);
-      await supabase.from('ticoon_trilovations').delete().eq('trilovation_id', allZeroTrilovation.id);
-      await supabase.from('trilovations').delete().eq('id', allZeroTrilovation.id);
+      await supabase.from('cost_records').delete().eq('trilovation_id', equalDistributionTrilovation.id);
+      await supabase.from('ticoon_trilovations').delete().eq('trilovation_id', equalDistributionTrilovation.id);
+      await supabase.from('trilovations').delete().eq('id', equalDistributionTrilovation.id);
+      await supabase.from('users').delete().eq('id', testTicoon3.id);
     }
   });
 
@@ -612,23 +512,21 @@ describe('Process Daily Costs', () => {
         .update({ capital: 1000 })
         .in('id', [ticoon1Id, ticoon2Id]);
 
-      // Set up ownership structure (60/40 split)
-      const { error: ownershipError } = await supabase
+      // Set up equal distribution structure
+      const { error: relationshipError } = await supabase
         .from('ticoon_trilovations')
         .insert([
           {
             ticoon_id: ticoon1Id,
             trilovation_id: zeroFundsTrilovation.id,
-            ownership_percentage: 60,
           },
           {
             ticoon_id: ticoon2Id,
             trilovation_id: zeroFundsTrilovation.id,
-            ownership_percentage: 40,
           },
         ]);
 
-      if (ownershipError) throw ownershipError;
+      if (relationshipError) throw relationshipError;
 
       const testDate = '2024-03-29';
       const dailyCost = 100;
@@ -651,7 +549,7 @@ describe('Process Daily Costs', () => {
 
       expect(trilovation?.current_funds).toBe(0);
 
-      // Verify ticoon capitals were reduced according to ownership percentages
+      // Verify ticoon capitals were reduced equally
       const { data: ticoons } = await supabase
         .from('users')
         .select('id, capital')
@@ -660,9 +558,9 @@ describe('Process Daily Costs', () => {
       const ticoon1 = ticoons!.find(t => t.id === ticoon1Id);
       const ticoon2 = ticoons!.find(t => t.id === ticoon2Id);
 
-      // Full cost of 100 should be split 60/40
-      expect(ticoon1?.capital).toBe(940); // 1000 - (100 * 0.6)
-      expect(ticoon2?.capital).toBe(960); // 1000 - (100 * 0.4)
+      // Full cost of 100 should be split equally
+      expect(ticoon1?.capital).toBe(950); // 1000 - (100 * 0.5)
+      expect(ticoon2?.capital).toBe(950); // 1000 - (100 * 0.5)
 
       // Verify cost record
       const { data: costRecords } = await supabase

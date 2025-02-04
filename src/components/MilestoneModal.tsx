@@ -10,9 +10,7 @@ import { Check, Clock, Plus, Lock } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -128,7 +126,7 @@ function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFo
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="beneficiary">End User Role</Label>
+        <Label htmlFor="beneficiary">Who benefits? (Name/Role)</Label>
         <Input
           id="beneficiary"
           value={beneficiary}
@@ -364,15 +362,7 @@ export function MilestoneModal({ trilovationId, trigger }: MilestoneModalProps) 
         className={showAddNew ? "sm:max-w-[500px]" : "sm:max-w-[1200px]"}
       >
         <DialogHeader className="flex flex-row items-center justify-between">
-          <div>
-            <DialogTitle>{showAddNew ? "Add New Milestone" : "Milestones"}</DialogTitle>
-            <DialogDescription>
-              {showAddNew 
-                ? "Add a new milestone to track progress"
-                : "Track and manage milestones for this trilovation"
-              }
-            </DialogDescription>
-          </div>
+
           
         </DialogHeader>
 
@@ -437,7 +427,7 @@ export function MilestoneModal({ trilovationId, trigger }: MilestoneModalProps) 
                 <TableHeader>
                   <TableRow>
                     <TableHead>Title</TableHead>
-                    <TableHead>End User Role</TableHead>
+                    <TableHead>Beneficiary</TableHead>
                     <TableHead>Benefit</TableHead>
                     <TableHead>Due Date</TableHead>
                     <TableHead>Status</TableHead>

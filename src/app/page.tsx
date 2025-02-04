@@ -361,13 +361,12 @@ export default function Home() {
 
     try {
       if (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') {
-        // Create TiCoon-Trilovation relationship with 0% ownership
+        // Create TiCoon-Trilovation relationship
         const { error: relationshipError } = await supabase
           .from('ticoon_trilovations')
           .insert({
             ticoon_id: sourceNode.data.userId,
-            trilovation_id: targetNode.data.trilovationId,
-            ownership_percentage: 0
+            trilovation_id: targetNode.data.trilovationId
           });
 
         if (relationshipError) throw relationshipError;
@@ -378,12 +377,11 @@ export default function Home() {
           variant: "default"
         });
       } else if (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor') {
-        // Make investment with 0 amount and 0% ownership
+        // Make investment with 0 amount
         const { error: investmentError } = await supabase.rpc('make_investment', {
           p_investor_id: targetNode.data.userId,
           p_trilovation_id: sourceNode.data.trilovationId,
-          p_amount: 0,
-          p_ownership_percentage: 0
+          p_amount: 0
         });
 
         if (investmentError) throw investmentError;
