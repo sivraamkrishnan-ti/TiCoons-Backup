@@ -22,6 +22,6 @@
       "Use Vitest to test DB functions.",
       "Use React Testing Library for component tests",      
       "When writing and debugging tests, run them and inspect the results stored in test-results/ folder. The screenshots and data are useful. Also look at the playwright-report/ folder. The traces and data are very useful.",
-      "Alway run Playwright tests in headless mode (which is the default) and skip the launching of the show-report webserver  by using --reporter=list"
+      "Alway run Playwright tests in headless mode (which is the default) and skip the launching of the show-report webserver by setting the env PW_TEST_HTML_REPORT_OPEN=never before running the command."
     ]
 }

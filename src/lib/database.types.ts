@@ -138,6 +138,50 @@ export type Database = {
           },
         ]
       }
+      milestones: {
+        Row: {
+          beneficiary: string
+          benefit: string
+          completed: boolean
+          created_at: string
+          due_date: string
+          id: string
+          title: string
+          trilovation_id: string
+          updated_at: string
+        }
+        Insert: {
+          beneficiary: string
+          benefit: string
+          completed?: boolean
+          created_at?: string
+          due_date: string
+          id?: string
+          title: string
+          trilovation_id: string
+          updated_at?: string
+        }
+        Update: {
+          beneficiary?: string
+          benefit?: string
+          completed?: boolean
+          created_at?: string
+          due_date?: string
+          id?: string
+          title?: string
+          trilovation_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_trilovation_id_fkey"
+            columns: ["trilovation_id"]
+            isOneToOne: false
+            referencedRelation: "trilovations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       revenue_entries: {
         Row: {
           amount: number

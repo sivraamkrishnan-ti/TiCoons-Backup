@@ -1,5 +1,8 @@
 import { Handle, Position } from '@xyflow/react';
 import { cn } from '@/lib/utils';
+import { MilestoneModal } from './MilestoneModal';
+import { Button } from './ui/button';
+import { Flag } from 'lucide-react';
 
 const RUNWAY_WARNING_THRESHOLD = 5;
 
@@ -15,11 +18,12 @@ interface CustomNodeProps {
     weeklyRevenue?: number;
     isSelected?: boolean;
     isRelated?: boolean;
+    onSuccess?: () => void;
   };
 }
 
 export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
-  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated } = data;
+  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, onSuccess } = data;
   
   return (
     <div
@@ -171,20 +175,37 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
           )}
 
           {type === 'trilovation' && (
-            <div className="flex items-center gap-2">
-              {dailyCost !== undefined && (
-                <div className="flex items-center gap-1 text-red-500 text-sm">
-                  <span>↓</span>
-                  <span>${dailyCost.toLocaleString()}/wk-day</span>
-                </div>
-              )}
-              {weeklyRevenue !== undefined && (
-                <div className="flex items-center gap-1 text-emerald-500 text-sm">
-                  <span>↑</span>
-                  <span>${weeklyRevenue.toLocaleString()}/w</span>
-                </div>
-              )}
-            </div>
+            <>
+              <div className="flex items-center gap-2">
+                {dailyCost !== undefined && (
+                  <div className="flex items-center gap-1 text-red-500 text-sm">
+                    <span>↓</span>
+                    <span>${dailyCost.toLocaleString()}/wk-day</span>
+                  </div>
+                )}
+                {weeklyRevenue !== undefined && (
+                  <div className="flex items-center gap-1 text-emerald-500 text-sm">
+                    <span>↑</span>
+                    <span>${weeklyRevenue.toLocaleString()}/w</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <MilestoneModal
+                  trilovationId={id.replace('trilovation-', '')}
+                  trigger={
+                    <Button 
+                      variant="default"
+                      className="bg-blue-500 hover:bg-blue-700 text-white shadow-md"
+                    >
+                      <Flag className="h-4 w-4" />
+                      Milestones
+                    </Button>
+                  }
+                  onSuccess={onSuccess}
+                />
+              </div>
+            </>
           )}
         </div>
       </div>

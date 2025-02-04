@@ -411,14 +411,6 @@ export default function Home() {
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
     setViewport(viewport);
-    // Debounce viewport tracking to avoid too many events
-    const debounceTimeout = setTimeout(() => {
-      posthog.capture('viewport_change', {
-        zoom: viewport.zoom,
-        position: { x: viewport.x, y: viewport.y }
-      });
-    }, 1000);
-    return () => clearTimeout(debounceTimeout);
   }, []);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
