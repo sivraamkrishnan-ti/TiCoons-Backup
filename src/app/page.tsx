@@ -99,6 +99,8 @@ export default function Home() {
         console.log('[DEBUG] Update with no changes, skipping reload');
         return;
       }
+      // Reset the lastLoadTime for subscription events to bypass throttling
+      lastLoadTimeRef.current = 0;
       loadDataRef.current?.();
     };
 
@@ -472,8 +474,21 @@ export default function Home() {
       hasLoadedRef.current = true;
       console.log('[DEBUG] Initial data load');
       loadData();
+      // Set up subscriptions after initial load
+      setupSubscriptions();
     }
-  }, [authLoading, profileLoading, user, dbUser, loadData]);
+  }, [authLoading, profileLoading, user, dbUser, loadData, setupSubscriptions]);
+
+  // Add cleanup for subscriptions
+  useEffect(() => {
+    return () => {
+      console.log('[DEBUG] Component unmounting, cleaning up subscriptions');
+      Object.values(subscriptionsRef.current).forEach(subscription => {
+        subscription?.unsubscribe();
+      });
+      subscriptionsRef.current = {};
+    };
+  }, []);
 
   const onConnect = useCallback(async (connection: Connection) => {
     const sourceNode = nodes.find(n => n.id === connection.source);
