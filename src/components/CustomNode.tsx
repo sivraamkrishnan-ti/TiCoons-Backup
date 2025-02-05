@@ -36,7 +36,7 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === 'trilovation' && 'bg-[hsl(222,57%,97%)]',
         type === 'investor' && 'bg-[hsl(224,32%,97%)]',
         // Dimensions
-        type === 'trilovation' ? 'rounded-2xl w-[400px] h-[180px]' : 'rounded-full w-[240px] h-[100px]',
+        type === 'trilovation' ? 'rounded-2xl w-[400px] h-[204px]' : 'rounded-full w-[240px] h-[100px]',
         type === 'ticoon' && 'w-[240px] h-[70px]',
         // Border colors
         type === 'ticoon' && 'border-[#1b264f]/10',
@@ -117,14 +117,14 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
           </h3>
           
           {subLabel && type !== 'ticoon' && (
-            <p className="text-sm text-[#302b27]/70 mt-1 mb-2 line-clamp-2">{subLabel}</p>
+            <p className="text-sm text-[#302b27]/70 mt-1 mb-2 line-clamp-2 h-[2.5rem] min-h-[2.5rem]">{subLabel}</p>
           )}
         </div>
         
         {type !== 'ticoon' && (
           <>
             <div className="flex-1" />
-            <div className="w-full h-px bg-[#302b27]/10 mb-2 flex-shrink-0" />
+            <div className="w-full h-px bg-[#302b27]/10 mb-4 flex-shrink-0" />
           </>
         )}
         
