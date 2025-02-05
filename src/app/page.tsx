@@ -57,6 +57,7 @@ export default function Home() {
   const [isDataLoading, setIsDataLoading] = useState(false);
   const hasLoadedRef = useRef(false);
   const loadDataRef = useRef<(() => Promise<void>) | null>(null);
+  const lastLoadTimeRef = useRef<number>(0);
   const subscriptionsRef = useRef<{
     users?: ReturnType<typeof supabase.channel>;
     trilovations?: ReturnType<typeof supabase.channel>;
@@ -66,6 +67,112 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  console.log('[DEBUG] Component rendered:', {
+    hasUser: !!user,
+    hasDbUser: !!dbUser,
+    authLoading,
+    profileLoading,
+    subscriptionsExist: !!subscriptionsRef.current.users
+  });
+
+  // Extract subscription setup to a separate function
+  const setupSubscriptions = useCallback(() => {
+    if (subscriptionsRef.current.users) {
+      console.log('[DEBUG] Cleaning up existing subscriptions before setup');
+      Object.values(subscriptionsRef.current).forEach(subscription => {
+        subscription?.unsubscribe();
+      });
+      subscriptionsRef.current = {};
+    }
+
+    console.log('[DEBUG] Setting up real-time subscriptions...');
+
+    const handleDataChange = (payload: { 
+      new: Record<string, unknown>; 
+      old: Record<string, unknown>; 
+      eventType: 'INSERT' | 'UPDATE' | 'DELETE' 
+    }) => {
+      console.log('[DEBUG] Database changed:', payload);
+      // Only reload if the data change affects our view
+      if (payload.eventType === 'UPDATE' && 
+          JSON.stringify(payload.new) === JSON.stringify(payload.old)) {
+        console.log('[DEBUG] Update with no changes, skipping reload');
+        return;
+      }
+      loadDataRef.current?.();
+    };
+
+    // Subscribe to all relevant tables
+    const usersChannel = supabase.channel('users-changes');
+    const trilovationsChannel = supabase.channel('trilovations-changes');
+    const ticoonTrilovationsChannel = supabase.channel('ticoon-trilovations-changes');
+    const investmentsChannel = supabase.channel('investments-changes');
+
+    // Set up listeners before subscribing
+    usersChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'users' },
+      handleDataChange
+    );
+
+    trilovationsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'trilovations' },
+      handleDataChange
+    );
+
+    ticoonTrilovationsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'ticoon_trilovations' },
+      handleDataChange
+    );
+
+    investmentsChannel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'investments' },
+      handleDataChange
+    );
+
+    // Subscribe to all channels
+    Promise.all([
+      usersChannel.subscribe(),
+      trilovationsChannel.subscribe(),
+      ticoonTrilovationsChannel.subscribe(),
+      investmentsChannel.subscribe()
+    ]).then(() => {
+      console.log('[DEBUG] All channels subscribed successfully');
+    }).catch((error) => {
+      console.error('[DEBUG] Error subscribing to channels:', error);
+      // If subscription fails, we'll try again on next visibility change
+    });
+
+    // Store references
+    subscriptionsRef.current = {
+      users: usersChannel,
+      trilovations: trilovationsChannel,
+      ticoonTrilovations: ticoonTrilovationsChannel,
+      investments: investmentsChannel
+    };
+
+    return () => {
+      console.log('[DEBUG] Cleanup running:', {
+        isHidden: document.hidden,
+        visibilityState: document.visibilityState,
+        pathname: window.location.pathname,
+        hasSubscriptions: !!subscriptionsRef.current.users
+      });
+
+      // Only cleanup when truly navigating away
+      if (window.location.pathname !== '/') {
+        console.log('[DEBUG] Navigating away, cleaning up subscriptions');
+        Object.values(subscriptionsRef.current).forEach(subscription => {
+          subscription?.unsubscribe();
+        });
+        subscriptionsRef.current = {};
+      }
+    };
+  }, []);
+
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc('calculate_runway_weekdays', {
       trilovation_id: trilovationId
@@ -74,11 +181,26 @@ export default function Home() {
   };
 
   const loadData = useCallback(async () => {
+    // Prevent multiple loads within 1 second
+    const now = Date.now();
+    if (now - lastLoadTimeRef.current < 1000) {
+      console.log('[DEBUG] Skipping loadData - called too frequently');
+      return;
+    }
+    
+    console.log('[DEBUG] loadData called:', {
+      hasUser: !!user,
+      hasDbUser: !!dbUser,
+      timeSinceLastLoad: now - lastLoadTimeRef.current,
+      stackTrace: new Error().stack
+    });
+    
     if (!user || !dbUser) {
-      console.log('LoadData: Missing user data:', { user, dbUser });
+      console.log('[DEBUG] loadData aborted - missing user data');
       return;
     }
 
+    lastLoadTimeRef.current = now;
     try {
       console.log('LoadData: Fetching data... Current status filter:', statusFilter);
       setIsDataLoading(true);
@@ -305,36 +427,53 @@ export default function Home() {
     }
   }, [user, dbUser, statusFilter]);
 
+  // Add visibility change handler
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && user && dbUser) {
+        // When tab becomes visible, check if our subscriptions still exist
+        const hasAllSubscriptions = Object.values(subscriptionsRef.current).every(
+          subscription => subscription !== undefined
+        );
+        
+        if (!hasAllSubscriptions) {
+          console.log('[DEBUG] Subscriptions inactive, reconnecting and reloading data');
+          // Re-establish subscriptions and reload data
+          setupSubscriptions();
+          loadData();
+        } else {
+          console.log('[DEBUG] Subscriptions active, no reload needed');
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user, dbUser, loadData, setupSubscriptions]);
+
+  // Remove the effect that reloads on status filter change
+  // Instead, update the loadData dependency
+  useEffect(() => {
+    if (user && dbUser && statusFilter !== undefined) {
+      loadData();
+    }
+  }, [statusFilter]);
+
   // Keep loadDataRef in sync with latest loadData function
   useEffect(() => {
     loadDataRef.current = loadData;
   }, [loadData]);
 
-  // Handle unauthorized state
-  useEffect(() => {
-    if (!authLoading && !profileLoading && !user) {
-      setNodes([]);
-      setEdges([]);
-      hasLoadedRef.current = false;
-    }
-  }, [authLoading, profileLoading, user]);
-
   // One-time data load when auth is ready
   useEffect(() => {
     if (!hasLoadedRef.current && !authLoading && !profileLoading && user && dbUser) {
       hasLoadedRef.current = true;
-      console.log('LoadData: Initial data load');
+      console.log('[DEBUG] Initial data load');
       loadData();
     }
   }, [authLoading, profileLoading, user, dbUser, loadData]);
-
-  // Add new effect to reload data when filter changes
-  useEffect(() => {
-    if (user && dbUser) {
-      console.log('Status filter changed, reloading data:', statusFilter);
-      loadData();
-    }
-  }, [statusFilter, user, dbUser, loadData]);
 
   const onConnect = useCallback(async (connection: Connection) => {
     const sourceNode = nodes.find(n => n.id === connection.source);
@@ -445,89 +584,6 @@ export default function Home() {
       newPosition: node.position
     });
   }, [posthog]);
-
-  // Setup real-time subscriptions
-  useEffect(() => {
-    // Only set up subscriptions if they haven't been set up yet
-    if (subscriptionsRef.current.users) {
-      console.log('Subscriptions already exist, skipping setup');
-      return;
-    }
-
-    console.log('Setting up real-time subscriptions...');
-
-    const handleDataChange = (payload: { 
-      new: Record<string, unknown>; 
-      old: Record<string, unknown>; 
-      eventType: 'INSERT' | 'UPDATE' | 'DELETE' 
-    }) => {
-      console.log('Database changed:', payload);
-      loadDataRef.current?.();
-    };
-
-    // Subscribe to all relevant tables
-    const usersChannel = supabase.channel('users-changes');
-    const trilovationsChannel = supabase.channel('trilovations-changes');
-    const ticoonTrilovationsChannel = supabase.channel('ticoon-trilovations-changes');
-    const investmentsChannel = supabase.channel('investments-changes');
-
-    // Set up listeners before subscribing
-    usersChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'users' },
-      handleDataChange
-    );
-
-    trilovationsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'trilovations' },
-      handleDataChange
-    );
-
-    ticoonTrilovationsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'ticoon_trilovations' },
-      handleDataChange
-    );
-
-    investmentsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'investments' },
-      handleDataChange
-    );
-
-    // Subscribe to all channels
-    Promise.all([
-      usersChannel.subscribe(),
-      trilovationsChannel.subscribe(),
-      ticoonTrilovationsChannel.subscribe(),
-      investmentsChannel.subscribe()
-    ]).then(() => {
-      console.log('All channels subscribed successfully');
-    });
-
-    // Store references
-    subscriptionsRef.current = {
-      users: usersChannel,
-      trilovations: trilovationsChannel,
-      ticoonTrilovations: ticoonTrilovationsChannel,
-      investments: investmentsChannel
-    };
-
-    // Cleanup subscriptions only when component is truly unmounted
-    return () => {
-      if (document.hidden) {
-        console.log('Tab hidden, keeping subscriptions');
-        return;
-      }
-      
-      console.log('Component unmounting, cleaning up subscriptions...');
-      Object.values(subscriptionsRef.current).forEach(subscription => {
-        subscription?.unsubscribe();
-      });
-      subscriptionsRef.current = {};
-    };
-  }, []); // Empty dependency array - only run once on mount
 
   // Helper function to find connected nodes and edges
   const findConnectedElements = useCallback((nodeId: string) => {
