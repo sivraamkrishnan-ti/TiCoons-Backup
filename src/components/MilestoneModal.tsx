@@ -37,6 +37,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DialogFooter } from "@/components/ui/dialog";
+import { fetchTicoonTrilovation } from "@/lib/supabase-helpers";
 
 type Milestone = Database["public"]["Tables"]["milestones"]["Row"];
 
@@ -218,24 +219,24 @@ export function MilestoneModal({ trilovationId, trigger }: MilestoneModalProps) 
       const checkAuthorization = async () => {
         if (!dbUser) return { canView: false, canCreate: false };
     
-        // Check if user is connected to this trilovation
-        const { data: connection } = await supabase
-          .from("ticoon_trilovations")
-          .select()
-          .eq("trilovation_id", trilovationId)
-          .eq("ticoon_id", dbUser.id)
-          .single();
+        // Check if user is connected to this trilovation using helper
+        const { data: connection } = await fetchTicoonTrilovation(trilovationId, dbUser.id);
     
         // Check if user is an investor in this trilovation
-        const { data: investment } = await supabase
+        const { data: investments, error: investmentError } = await supabase
           .from("investments")
           .select()
           .eq("trilovation_id", trilovationId)
           .eq("investor_id", dbUser.id)
-          .single();
+          .maybeSingle();
+
+        if (investmentError) {
+          console.error('Error checking investment status:', investmentError);
+          return { canView: false, canCreate: false };
+        }
     
         // Both ticoons and investors can view/update milestones
-        const canView = Boolean(connection || investment);
+        const canView = Boolean(connection || investments);
         // Only ticoons can create milestones
         const canCreate = Boolean(connection);
         

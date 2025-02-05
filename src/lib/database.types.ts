@@ -297,6 +297,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          revenue_plan: string | null
           status: Database["public"]["Enums"]["trilovation_status"]
           total_revenue: number
         }
@@ -307,6 +308,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          revenue_plan?: string | null
           status?: Database["public"]["Enums"]["trilovation_status"]
           total_revenue?: number
         }
@@ -317,6 +319,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          revenue_plan?: string | null
           status?: Database["public"]["Enums"]["trilovation_status"]
           total_revenue?: number
         }
@@ -389,12 +392,6 @@ export type Database = {
           duration_ms: string
           details: Json
         }[]
-      }
-      get_total_ownership_percentage: {
-        Args: {
-          p_trilovation_id: string
-        }
-        Returns: number
       }
       get_trilovation_costs: {
         Args: {

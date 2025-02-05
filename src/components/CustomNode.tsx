@@ -1,8 +1,9 @@
 import { Handle, Position } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 import { MilestoneModal } from './MilestoneModal';
+import { RevenuePlanModal } from './RevenuePlanModal';
 import { Button } from './ui/button';
-import { Flag } from 'lucide-react';
+import { Flag, LineChart } from 'lucide-react';
 
 const RUNWAY_WARNING_THRESHOLD = 5;
 
@@ -200,6 +201,19 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
                     >
                       <Flag className="h-4 w-4" />
                       Milestones
+                    </Button>
+                  }
+                  onSuccess={onSuccess}
+                />
+                <RevenuePlanModal
+                  trilovationId={id.replace('trilovation-', '')}
+                  trigger={
+                    <Button 
+                      variant="default"
+                      className="bg-green-500 hover:bg-green-700 text-white shadow-md"
+                    >
+                      <LineChart className="h-4 w-4" />
+                      Revenue Plan
                     </Button>
                   }
                   onSuccess={onSuccess}

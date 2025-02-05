@@ -14,6 +14,7 @@ import { FilterPanel } from '@/components/FilterPanel';
 import { usePostHog } from 'posthog-js/react';
 import { useToast } from '@/lib/toast-context';
 import { handleError } from '@/lib/handle-error';
+import type { Database } from '@/lib/database.types';
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -88,10 +89,24 @@ export default function Home() {
         ticoonTrilovationsResponse,
         investmentsResponse
       ] = await Promise.all([
-        supabase.from('users').select('*'),
-        supabase.from('trilovations').select('*'),
-        supabase.from('ticoon_trilovations').select('*'),
-        supabase.from('investments').select('*')
+        supabase.from('users')
+          .select('*')
+          .returns<Database["public"]["Tables"]["users"]["Row"][]>(),
+        supabase.from('trilovations')
+          .select('*')
+          .returns<Database["public"]["Tables"]["trilovations"]["Row"][]>(),
+        supabase.from('ticoon_trilovations')
+          .select('*', { 
+            count: 'exact',
+            head: false // Don't return 406 for empty results
+          })
+          .returns<Database["public"]["Tables"]["ticoon_trilovations"]["Row"][]>(),
+        supabase.from('investments')
+          .select('*', { 
+            count: 'exact',
+            head: false // Don't return 406 for empty results
+          })
+          .returns<Database["public"]["Tables"]["investments"]["Row"][]>()
       ]);
 
       console.log('LoadData: Raw responses:', {
@@ -140,11 +155,11 @@ export default function Home() {
 
       // Sort users by capital in descending order
       const ticoons = users
-        .filter(u => (u.role === 'ticoon' || u.role === 'both') && u.role !== 'watcher')
+        .filter(u => u.role === 'ticoon' || u.role === 'both')
         .sort((a, b) => b.capital - a.capital);
 
       const investors = users
-        .filter(u => (u.role === 'investor' || u.role === 'both') && u.role !== 'watcher')
+        .filter(u => u.role === 'investor' || u.role === 'both')
         .sort((a, b) => b.capital - a.capital);
 
       console.log('LoadData: Filtered users:', {
@@ -161,7 +176,7 @@ export default function Home() {
       const investorStartX = 1300;
       const startY = 100;
       const ticoonVerticalGap = 75;
-      const trilovationVerticalGap = 200;
+      const trilovationVerticalGap = 250;
       const investorVerticalGap = 150;
 
       // Create nodes
@@ -350,24 +365,27 @@ export default function Home() {
 
     // Verify node ownership
     if (sourceNode.data.type === 'ticoon' && sourceNode.data.userId !== user?.id) {
-      showToast(handleError(new Error("You can only connect TiCoons that belong to you.")));
+      showToast(handleError(new Error("You can only connect your own TiCoon node.")));
       return;
     }
 
     if (targetNode.data.type === 'investor' && targetNode.data.userId !== user?.id) {
-      showToast(handleError(new Error("You can only connect to Investors that belong to you.")));
+      showToast(handleError(new Error("You can only connect your own Investor node.")));
       return;
     }
 
     try {
       if (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') {
+        if (!sourceNode.data.userId || !targetNode.data.trilovationId) {
+          throw new Error("Missing required IDs for connection");
+        }
         // Create TiCoon-Trilovation relationship
         const { error: relationshipError } = await supabase
           .from('ticoon_trilovations')
           .insert({
             ticoon_id: sourceNode.data.userId,
             trilovation_id: targetNode.data.trilovationId
-          });
+          } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"]);
 
         if (relationshipError) throw relationshipError;
 
@@ -404,7 +422,7 @@ export default function Home() {
         targetType: targetNode.data.type
       });
     }
-  }, [nodes, loadData, posthog, user?.id, showToast]);
+  }, [nodes, loadData, user?.id, showToast, posthog]);
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
@@ -426,7 +444,7 @@ export default function Home() {
       nodeLabel: node.data.label,
       newPosition: node.position
     });
-  }, []);
+  }, [posthog]);
 
   // Setup real-time subscriptions
   useEffect(() => {
@@ -576,7 +594,7 @@ export default function Home() {
       nodeLabel: node.data.label,
       isDeselect: newSelectedId === null
     });
-  }, [selectedNodeId, updateNodesWithSelection]);
+  }, [selectedNodeId, updateNodesWithSelection, posthog]);
 
   // Clear selection when clicking on the canvas
   const onPaneClick = useCallback(() => {
@@ -591,7 +609,7 @@ export default function Home() {
         newFilter: statusFilter
       });
     }
-  }, [statusFilter]);
+  }, [statusFilter, posthog]);
 
   return (
     <ProtectedRoute>
