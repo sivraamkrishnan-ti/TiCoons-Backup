@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils';
 import { MilestoneModal } from './MilestoneModal';
 import { RevenuePlanModal } from './RevenuePlanModal';
 import { Button } from './ui/button';
-import { Flag, LineChart } from 'lucide-react';
+import { Flag, LineChart, Play, Pause, Archive, DollarSign, ListTodo } from 'lucide-react';
+import type { Database } from '@/lib/database.types';
 
 const RUNWAY_WARNING_THRESHOLD = 5;
 
@@ -19,12 +20,43 @@ interface CustomNodeProps {
     weeklyRevenue?: number;
     isSelected?: boolean;
     isRelated?: boolean;
+    status?: Database["public"]["Enums"]["trilovation_status"];
     onSuccess?: () => void;
   };
 }
 
+const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovation_status"] }) => {
+  if (!status) return null;
+
+  const iconProps = {
+    className: cn(
+      "h-4 w-4",
+      status === "ACTIVE" && "text-emerald-500",
+      status === "PAUSED" && "text-amber-500",
+      status === "ABANDONED" && "text-red-500",
+      status === "SOLD" && "text-blue-500",
+      status === "INBACKLOG" && "text-gray-500"
+    )
+  };
+
+  switch (status) {
+    case "ACTIVE":
+      return <Play {...iconProps} />;
+    case "PAUSED":
+      return <Pause {...iconProps} />;
+    case "ABANDONED":
+      return <Archive {...iconProps} />;
+    case "SOLD":
+      return <DollarSign {...iconProps} />;
+    case "INBACKLOG":
+      return <ListTodo {...iconProps} />;
+    default:
+      return null;
+  }
+};
+
 export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
-  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, onSuccess } = data;
+  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, status, onSuccess } = data;
   
   return (
     <div
@@ -63,10 +95,19 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         'hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:scale-[1.02]'
       )}
     >
-      {type === 'trilovation' && totalCash !== undefined && (
-        <div className="absolute top-2 right-3 text-xs font-medium text-[#274690]">
-          ${totalCash.toLocaleString()}
-        </div>
+      {type === 'trilovation' && (
+        <>
+          {status && (
+            <div className="absolute top-2 left-3">
+              <StatusIcon status={status} />
+            </div>
+          )}
+          {totalCash !== undefined && (
+            <div className="absolute top-2 right-3 text-xs font-medium text-[#274690]">
+              ${totalCash.toLocaleString()}
+            </div>
+          )}
+        </>
       )}
 
       {type === 'ticoon' && (

@@ -8,7 +8,7 @@ export function FilterPanel({ onStatusChange }: FilterPanelProps) {
   const [selectedStatus, setSelectedStatus] = useState<string>('ACTIVE');
 
   // Ensure these match exactly with the database enum values
-  const statuses = ['ALL', 'ACTIVE', 'PAUSED', 'ABANDONED', 'SOLD'] as const;
+  const statuses = ['ALL', 'ACTIVE', 'INBACKLOG', 'PAUSED', 'ABANDONED', 'SOLD'] as const;
 
   // Set initial filter on mount
   useEffect(() => {

@@ -34,6 +34,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          operation: string
+          record_id: string
+          table_name: string
+          transaction_id: number | null
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          operation: string
+          record_id: string
+          table_name: string
+          transaction_id?: number | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          operation?: string
+          record_id?: string
+          table_name?: string
+          transaction_id?: number | null
+        }
+        Relationships: []
+      }
       cost_records: {
         Row: {
           amount: number
@@ -445,7 +481,12 @@ export type Database = {
       }
     }
     Enums: {
-      trilovation_status: "ACTIVE" | "PAUSED" | "ABANDONED" | "SOLD"
+      trilovation_status:
+        | "ACTIVE"
+        | "PAUSED"
+        | "ABANDONED"
+        | "SOLD"
+        | "INBACKLOG"
       user_role: "ticoon" | "investor" | "both" | "watcher" | "admin"
     }
     CompositeTypes: {

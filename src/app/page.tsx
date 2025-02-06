@@ -15,6 +15,8 @@ import { usePostHog } from 'posthog-js/react';
 import { useToast } from '@/lib/toast-context';
 import { handleError } from '@/lib/handle-error';
 import type { Database } from '@/lib/database.types';
+import { FloatingActionButton } from "@/components/FloatingActionButton";
+import { AddTrilovationModal } from "@/components/AddTrilovationModal";
 
 interface NodeData {
   type: 'ticoon' | 'trilovation' | 'investor';
@@ -682,6 +684,11 @@ export default function Home() {
     }
   }, [statusFilter, posthog]);
 
+  const handleAddTrilovation = () => {
+    // Placeholder - will implement later
+    console.log("Add Trilovation clicked");
+  };
+
   return (
     <ProtectedRoute>
       <div className="h-screen w-screen bg-gray-900 text-white flex flex-col">
@@ -716,6 +723,10 @@ export default function Home() {
                   <Background />
                   <Controls />
                 </ReactFlow>
+                <AddTrilovationModal
+                  trigger={<FloatingActionButton onClick={handleAddTrilovation} />}
+                  onSuccess={loadData}
+                />
               </div>
             )}
           </div>
