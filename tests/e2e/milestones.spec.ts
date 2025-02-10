@@ -131,7 +131,8 @@ test.describe("Milestones", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
 
-    await dialog.locator('table').waitFor({ state: 'visible', timeout: 10000 })
+    // Wait for table to be visible first
+    await dialog.locator('table').waitFor({ state: 'visible', timeout: 10000 });
     
     // Wait for the milestone to appear in the list with increased timeout
     await expect(dialog.getByText("Test Milestone")).toBeVisible({ timeout: 15000 });
@@ -144,10 +145,17 @@ test.describe("Milestones", () => {
     const actionCell = dialog.locator('table tbody tr').first().locator('td').last();
     await expect(actionCell).toBeVisible();
 
-    // Verify Complete button is disabled (it will show as a button with Lock icon when unauthorized)
-    const completeButton = actionCell.getByRole('button');
-    await expect(completeButton).toBeVisible();
-    await expect(completeButton).toBeDisabled();
+    // Verify both buttons are disabled and show lock icons
+    const buttons = actionCell.getByRole('button');
+    await expect(buttons).toHaveCount(2);
+    
+    // Both buttons should be disabled
+    for (const button of await buttons.all()) {
+      await expect(button).toBeDisabled();
+      // Verify it has a lock icon
+      const lockIcon = button.locator('svg.lucide-lock');
+      await expect(lockIcon).toBeVisible();
+    }
 
     // Take a screenshot
     await page.screenshot({ path: "test-results/unauthorized-milestones.png" });
@@ -478,8 +486,12 @@ test.describe("Milestones", () => {
     
     // Verify Complete button is enabled (investors can update)
     const actionCell = dialog.locator('table tbody tr').first().locator('td').last();
-    const completeButton = actionCell.getByRole('button');
+    const completeButton = actionCell.getByRole('button', { name: 'Complete' });
     await expect(completeButton).toBeEnabled();
+
+    // Also verify Edit button is enabled
+    const editButton = actionCell.getByRole('button', { name: 'Edit' });
+    await expect(editButton).toBeEnabled();
 
     // Take a screenshot of the state
     await page.screenshot({ path: "test-results/investor-milestone-permissions.png" });
