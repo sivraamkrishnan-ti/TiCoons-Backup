@@ -111,73 +111,76 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
     }}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent 
-        className="sm:max-w-[500px]"
+        className="sm:max-w-[500px] isolate"
+        onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onMouseUp={(e) => e.stopPropagation()}
       >
         <DialogHeader>
-          <DialogTitle>Edit Trilovation</DialogTitle>
+          <DialogTitle>
+            {isAuthorized ? "Edit Trilovation" : "Trilovation Details"}
+            {!isAuthorized && (
+              <div className="flex items-center gap-2 mt-2 text-sm font-normal text-gray-500">
+                <Lock className="h-4 w-4" />
+                <span>Only TiCoons can edit this trilovation</span>
+              </div>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
-        {!isAuthorized ? (
-          <div 
-            className="flex flex-col items-center justify-center p-4"
-            onDoubleClick={(e) => e.stopPropagation()}
-          >
-            <Lock className="h-12 w-12 text-gray-400 mb-2" />
-            <p className="text-gray-600 text-center">
-              Only TiCoons can edit this trilovation
-            </p>
+        <form 
+          onSubmit={handleSubmit} 
+          className="space-y-4"
+        >
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter trilovation name"
+              required
+              disabled={!isAuthorized}
+              data-testid="trilovation-name-input"
+            />
           </div>
-        ) : (
-          <form 
-            onSubmit={handleSubmit} 
-            className="space-y-4"
-            onDoubleClick={(e) => e.stopPropagation()}
-          >
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter trilovation name"
-                required
-                data-testid="trilovation-name-input"
-              />
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe your trilovation"
-                className="min-h-[100px]"
-                data-testid="trilovation-description-input"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe your trilovation"
+              className="min-h-[100px]"
+              disabled={!isAuthorized}
+              data-testid="trilovation-description-input"
+            />
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="primaryRepo">Primary Repository URL</Label>
-              <Input
-                id="primaryRepo"
-                value={primaryRepo}
-                onChange={(e) => setPrimaryRepo(e.target.value)}
-                placeholder="Enter primary repository URL"
-                data-testid="trilovation-repo-input"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="primaryRepo">Primary Repository URL</Label>
+            <Input
+              id="primaryRepo"
+              value={primaryRepo}
+              onChange={(e) => setPrimaryRepo(e.target.value)}
+              placeholder="Enter primary repository URL"
+              disabled={!isAuthorized}
+              data-testid="trilovation-repo-input"
+            />
+          </div>
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-                data-testid="trilovation-cancel-button"
-              >
-                Cancel
-              </Button>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              data-testid="trilovation-cancel-button"
+            >
+              {isAuthorized ? "Cancel" : "Close"}
+            </Button>
+            {isAuthorized && (
               <Button
                 type="submit"
                 disabled={isSubmitting || !name}
@@ -185,9 +188,9 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
               >
                 {isSubmitting ? "Saving..." : "Save Changes"}
               </Button>
-            </DialogFooter>
-          </form>
-        )}
+            )}
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
