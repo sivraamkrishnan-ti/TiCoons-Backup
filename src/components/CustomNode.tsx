@@ -59,8 +59,9 @@ const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovat
 export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
   const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, status, onSuccess } = data;
   
-  const handleDoubleClick = () => {
+  const handleDoubleClick = (e: React.MouseEvent) => {
     if (type === 'trilovation') {
+      e.stopPropagation();
       // Find and click the edit button
       const editButton = document.querySelector(`[data-testid="trilovation-${id}-edit-button"]`) as HTMLButtonElement;
       editButton?.click();

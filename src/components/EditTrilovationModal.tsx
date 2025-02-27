@@ -110,20 +110,30 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
       }
     }}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent 
+        className="sm:max-w-[500px]"
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
         <DialogHeader>
           <DialogTitle>Edit Trilovation</DialogTitle>
         </DialogHeader>
 
         {!isAuthorized ? (
-          <div className="flex flex-col items-center justify-center p-4">
+          <div 
+            className="flex flex-col items-center justify-center p-4"
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
             <Lock className="h-12 w-12 text-gray-400 mb-2" />
             <p className="text-gray-600 text-center">
               Only TiCoons can edit this trilovation
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form 
+            onSubmit={handleSubmit} 
+            className="space-y-4"
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
@@ -149,7 +159,7 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="primaryRepo">Primary Repository</Label>
+              <Label htmlFor="primaryRepo">Primary Repository URL</Label>
               <Input
                 id="primaryRepo"
                 value={primaryRepo}
