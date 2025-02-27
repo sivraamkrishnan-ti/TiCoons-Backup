@@ -333,6 +333,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          primary_repo: string | null
           revenue_plan: string | null
           status: Database["public"]["Enums"]["trilovation_status"]
           total_revenue: number
@@ -344,6 +345,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          primary_repo?: string | null
           revenue_plan?: string | null
           status?: Database["public"]["Enums"]["trilovation_status"]
           total_revenue?: number
@@ -355,6 +357,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          primary_repo?: string | null
           revenue_plan?: string | null
           status?: Database["public"]["Enums"]["trilovation_status"]
           total_revenue?: number

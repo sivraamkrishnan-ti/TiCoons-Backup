@@ -2,8 +2,9 @@ import { Handle, Position } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 import { MilestoneModal } from './MilestoneModal';
 import { RevenuePlanModal } from './RevenuePlanModal';
+import { EditTrilovationModal } from './EditTrilovationModal';
 import { Button } from './ui/button';
-import { Flag, LineChart, Play, Pause, Archive, DollarSign, ListTodo } from 'lucide-react';
+import { Flag, LineChart, Play, Pause, Archive, DollarSign, ListTodo, Edit } from 'lucide-react';
 import type { Database } from '@/lib/database.types';
 
 const RUNWAY_WARNING_THRESHOLD = 5;
@@ -58,9 +59,18 @@ const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovat
 export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
   const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, status, onSuccess } = data;
   
+  const handleDoubleClick = () => {
+    if (type === 'trilovation') {
+      // Find and click the edit button
+      const editButton = document.querySelector(`[data-testid="trilovation-${id}-edit-button"]`) as HTMLButtonElement;
+      editButton?.click();
+    }
+  };
+  
   return (
     <div
       data-testid={id}
+      onDoubleClick={handleDoubleClick}
       className={cn(
         'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] border-[0.5px] p-4 relative transition-all duration-200',
         // Base background colors
@@ -233,6 +243,20 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
                 )}
               </div>
               <div className="flex items-center gap-2 mt-2">
+                <EditTrilovationModal
+                  trilovationId={id.replace('trilovation-', '')}
+                  trigger={
+                    <Button 
+                      variant="default"
+                      className="bg-indigo-400 hover:bg-indigo-500 text-white shadow-md"
+                      data-testid={`trilovation-${id}-edit-button`}
+                    >
+                      <Edit className="h-4 w-4" />
+                      Edit
+                    </Button>
+                  }
+                  onSuccess={onSuccess}
+                />
                 <MilestoneModal
                   trilovationId={id.replace('trilovation-', '')}
                   trigger={
