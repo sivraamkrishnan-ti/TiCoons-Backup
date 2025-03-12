@@ -1,10 +1,35 @@
 {
   "tasks": {
-    "serve": "deno run --allow-net --allow-env index.ts"
+    "serve": "deno run --allow-net --allow-env index.ts",
+    "type-check": "deno check **/*.ts",
+    "lint": "deno lint"
   },
   "compilerOptions": {
     "allowJs": true,
     "lib": ["deno.window", "deno.ns", "dom"],
-    "strict": true
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"],
+      "include": ["ban-untagged-todo"],
+      "exclude": []
+    }
+  },
+  "fmt": {
+    "options": {
+      "useTabs": false,
+      "lineWidth": 80,
+      "indentWidth": 2,
+      "singleQuote": false,
+      "proseWrap": "preserve"
+    }
   }
-} 
+}

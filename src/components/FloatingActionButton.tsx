@@ -18,4 +18,4 @@ export function FloatingActionButton({ onClick }: FloatingActionButtonProps) {
       </Button>
     </div>
   );
-} 
+}

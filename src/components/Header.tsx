@@ -1,7 +1,7 @@
-import type { Database } from '@/lib/supabase';
-import { useAuth } from '@/lib/auth-context';
+import type { Database } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
 
-type User = Database['public']['Tables']['users']['Row'];
+type User = Database["public"]["Tables"]["users"]["Row"];
 
 interface HeaderProps {
   user: User;
@@ -21,7 +21,7 @@ export function Header({ user }: HeaderProps) {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-sm">
-            <span className="text-[#302b27]">Capital:</span>{' '}
+            <span className="text-[#302b27]">Capital:</span>{" "}
             <span className="font-medium text-[#274690]">
               ${user.capital.toLocaleString()}
             </span>
@@ -36,4 +36,4 @@ export function Header({ user }: HeaderProps) {
       </div>
     </header>
   );
-} 
+}

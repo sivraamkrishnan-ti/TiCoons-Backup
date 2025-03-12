@@ -32,7 +32,10 @@ interface AddTrilovationModalProps {
 
 type TrilovationStatus = Database["public"]["Enums"]["trilovation_status"];
 
-export function AddTrilovationModal({ trigger, onSuccess }: AddTrilovationModalProps) {
+export function AddTrilovationModal({
+  trigger,
+  onSuccess,
+}: AddTrilovationModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TrilovationStatus>("INBACKLOG");
@@ -45,16 +48,14 @@ export function AddTrilovationModal({ trigger, onSuccess }: AddTrilovationModalP
     setIsSubmitting(true);
 
     try {
-      const { error } = await supabase
-        .from("trilovations")
-        .insert({
-          name,
-          description,
-          status,
-          current_funds: 0,
-          daily_cost: 0,
-          total_revenue: 0
-        } satisfies Database["public"]["Tables"]["trilovations"]["Insert"]);
+      const { error } = await supabase.from("trilovations").insert({
+        name,
+        description,
+        status,
+        current_funds: 0,
+        daily_cost: 0,
+        total_revenue: 0,
+      } satisfies Database["public"]["Tables"]["trilovations"]["Insert"]);
 
       if (error) throw error;
 
@@ -149,4 +150,4 @@ export function AddTrilovationModal({ trigger, onSuccess }: AddTrilovationModalP
       </DialogContent>
     </Dialog>
   );
-} 
+}

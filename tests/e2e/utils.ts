@@ -7,4 +7,4 @@ export async function loginAsTicoon(page: Page) {
 
 export async function loginAsInvestor(page: Page) {
   return createTestUser(page, roles.investor);
-} 
+}

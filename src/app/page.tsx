@@ -1,25 +1,38 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { ReactFlow, Background, Controls, Edge, Node, ReactFlowProvider, Connection, Viewport, applyNodeChanges, applyEdgeChanges, NodeChange, EdgeChange } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import { CustomNode } from '@/components/CustomNode';
-import { CustomEdge } from '@/components/CustomEdge';
-import { Header } from '@/components/Header';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/lib/auth-context';
-import ProtectedRoute from '@/components/ProtectedRoute';
-import { useProfile } from '@/lib/hooks/useProfile';
-import { FilterPanel } from '@/components/FilterPanel';
-import { usePostHog } from 'posthog-js/react';
-import { useToast } from '@/lib/toast-context';
-import { handleError } from '@/lib/handle-error';
-import type { Database } from '@/lib/database.types';
+import { useEffect, useState, useCallback, useRef } from "react";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  Edge,
+  Node,
+  ReactFlowProvider,
+  Connection,
+  Viewport,
+  applyNodeChanges,
+  applyEdgeChanges,
+  NodeChange,
+  EdgeChange,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { CustomNode } from "@/components/CustomNode";
+import { CustomEdge } from "@/components/CustomEdge";
+import { Header } from "@/components/Header";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { useProfile } from "@/lib/hooks/useProfile";
+import { FilterPanel } from "@/components/FilterPanel";
+import { usePostHog } from "posthog-js/react";
+import { useToast } from "@/lib/toast-context";
+import { handleError } from "@/lib/handle-error";
+import type { Database } from "@/lib/database.types";
 import { FloatingActionButton } from "@/components/FloatingActionButton";
 import { AddTrilovationModal } from "@/components/AddTrilovationModal";
 
 interface NodeData {
-  type: 'ticoon' | 'trilovation' | 'investor';
+  type: "ticoon" | "trilovation" | "investor";
   userId?: string;
   trilovationId?: string;
   capital?: number;
@@ -54,7 +67,7 @@ export default function Home() {
   const [viewport, setViewport] = useState<Viewport>({
     x: 0,
     y: 0,
-    zoom: 0.8
+    zoom: 0.8,
   });
   const [isDataLoading, setIsDataLoading] = useState(false);
   const hasLoadedRef = useRef(false);
@@ -69,36 +82,38 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  console.log('[DEBUG] Component rendered:', {
+  console.log("[DEBUG] Component rendered:", {
     hasUser: !!user,
     hasDbUser: !!dbUser,
     authLoading,
     profileLoading,
-    subscriptionsExist: !!subscriptionsRef.current.users
+    subscriptionsExist: !!subscriptionsRef.current.users,
   });
 
   // Extract subscription setup to a separate function
   const setupSubscriptions = useCallback(() => {
     if (subscriptionsRef.current.users) {
-      console.log('[DEBUG] Cleaning up existing subscriptions before setup');
-      Object.values(subscriptionsRef.current).forEach(subscription => {
+      console.log("[DEBUG] Cleaning up existing subscriptions before setup");
+      Object.values(subscriptionsRef.current).forEach((subscription) => {
         subscription?.unsubscribe();
       });
       subscriptionsRef.current = {};
     }
 
-    console.log('[DEBUG] Setting up real-time subscriptions...');
+    console.log("[DEBUG] Setting up real-time subscriptions...");
 
-    const handleDataChange = (payload: { 
-      new: Record<string, unknown>; 
-      old: Record<string, unknown>; 
-      eventType: 'INSERT' | 'UPDATE' | 'DELETE' 
+    const handleDataChange = (payload: {
+      new: Record<string, unknown>;
+      old: Record<string, unknown>;
+      eventType: "INSERT" | "UPDATE" | "DELETE";
     }) => {
-      console.log('[DEBUG] Database changed:', payload);
+      console.log("[DEBUG] Database changed:", payload);
       // Only reload if the data change affects our view
-      if (payload.eventType === 'UPDATE' && 
-          JSON.stringify(payload.new) === JSON.stringify(payload.old)) {
-        console.log('[DEBUG] Update with no changes, skipping reload');
+      if (
+        payload.eventType === "UPDATE" &&
+        JSON.stringify(payload.new) === JSON.stringify(payload.old)
+      ) {
+        console.log("[DEBUG] Update with no changes, skipping reload");
         return;
       }
       // Reset the lastLoadTime for subscription events to bypass throttling
@@ -107,33 +122,35 @@ export default function Home() {
     };
 
     // Subscribe to all relevant tables
-    const usersChannel = supabase.channel('users-changes');
-    const trilovationsChannel = supabase.channel('trilovations-changes');
-    const ticoonTrilovationsChannel = supabase.channel('ticoon-trilovations-changes');
-    const investmentsChannel = supabase.channel('investments-changes');
+    const usersChannel = supabase.channel("users-changes");
+    const trilovationsChannel = supabase.channel("trilovations-changes");
+    const ticoonTrilovationsChannel = supabase.channel(
+      "ticoon-trilovations-changes"
+    );
+    const investmentsChannel = supabase.channel("investments-changes");
 
     // Set up listeners before subscribing
     usersChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'users' },
+      "postgres_changes",
+      { event: "*", schema: "public", table: "users" },
       handleDataChange
     );
 
     trilovationsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'trilovations' },
+      "postgres_changes",
+      { event: "*", schema: "public", table: "trilovations" },
       handleDataChange
     );
 
     ticoonTrilovationsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'ticoon_trilovations' },
+      "postgres_changes",
+      { event: "*", schema: "public", table: "ticoon_trilovations" },
       handleDataChange
     );
 
     investmentsChannel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'investments' },
+      "postgres_changes",
+      { event: "*", schema: "public", table: "investments" },
       handleDataChange
     );
 
@@ -142,34 +159,36 @@ export default function Home() {
       usersChannel.subscribe(),
       trilovationsChannel.subscribe(),
       ticoonTrilovationsChannel.subscribe(),
-      investmentsChannel.subscribe()
-    ]).then(() => {
-      console.log('[DEBUG] All channels subscribed successfully');
-    }).catch((error) => {
-      console.error('[DEBUG] Error subscribing to channels:', error);
-      // If subscription fails, we'll try again on next visibility change
-    });
+      investmentsChannel.subscribe(),
+    ])
+      .then(() => {
+        console.log("[DEBUG] All channels subscribed successfully");
+      })
+      .catch((error) => {
+        console.error("[DEBUG] Error subscribing to channels:", error);
+        // If subscription fails, we'll try again on next visibility change
+      });
 
     // Store references
     subscriptionsRef.current = {
       users: usersChannel,
       trilovations: trilovationsChannel,
       ticoonTrilovations: ticoonTrilovationsChannel,
-      investments: investmentsChannel
+      investments: investmentsChannel,
     };
 
     return () => {
-      console.log('[DEBUG] Cleanup running:', {
+      console.log("[DEBUG] Cleanup running:", {
         isHidden: document.hidden,
         visibilityState: document.visibilityState,
         pathname: window.location.pathname,
-        hasSubscriptions: !!subscriptionsRef.current.users
+        hasSubscriptions: !!subscriptionsRef.current.users,
       });
 
       // Only cleanup when truly navigating away
-      if (window.location.pathname !== '/') {
-        console.log('[DEBUG] Navigating away, cleaning up subscriptions');
-        Object.values(subscriptionsRef.current).forEach(subscription => {
+      if (window.location.pathname !== "/") {
+        console.log("[DEBUG] Navigating away, cleaning up subscriptions");
+        Object.values(subscriptionsRef.current).forEach((subscription) => {
           subscription?.unsubscribe();
         });
         subscriptionsRef.current = {};
@@ -178,8 +197,8 @@ export default function Home() {
   }, []);
 
   const calculateRunway = async (trilovationId: string) => {
-    const { data } = await supabase.rpc('calculate_runway_weekdays', {
-      trilovation_id: trilovationId
+    const { data } = await supabase.rpc("calculate_runway_weekdays", {
+      trilovation_id: trilovationId,
     });
     return data || 0;
   };
@@ -188,113 +207,140 @@ export default function Home() {
     // Prevent multiple loads within 1 second
     const now = Date.now();
     if (now - lastLoadTimeRef.current < 1000) {
-      console.log('[DEBUG] Skipping loadData - called too frequently');
+      console.log("[DEBUG] Skipping loadData - called too frequently");
       return;
     }
-    
-    console.log('[DEBUG] loadData called:', {
+
+    console.log("[DEBUG] loadData called:", {
       hasUser: !!user,
       hasDbUser: !!dbUser,
       timeSinceLastLoad: now - lastLoadTimeRef.current,
-      stackTrace: new Error().stack
+      stackTrace: new Error().stack,
     });
-    
+
     if (!user || !dbUser) {
-      console.log('[DEBUG] loadData aborted - missing user data');
+      console.log("[DEBUG] loadData aborted - missing user data");
       return;
     }
 
     lastLoadTimeRef.current = now;
     try {
-      console.log('LoadData: Fetching data... Current status filter:', statusFilter);
+      console.log(
+        "LoadData: Fetching data... Current status filter:",
+        statusFilter
+      );
       setIsDataLoading(true);
       // Fetch all data
       const [
         usersResponse,
         trilovationsResponse,
         ticoonTrilovationsResponse,
-        investmentsResponse
+        investmentsResponse,
       ] = await Promise.all([
-        supabase.from('users')
-          .select('*')
+        supabase
+          .from("users")
+          .select("*")
           .returns<Database["public"]["Tables"]["users"]["Row"][]>(),
-        supabase.from('trilovations')
-          .select('*')
+        supabase
+          .from("trilovations")
+          .select("*")
           .returns<Database["public"]["Tables"]["trilovations"]["Row"][]>(),
-        supabase.from('ticoon_trilovations')
-          .select('*', { 
-            count: 'exact',
-            head: false // Don't return 406 for empty results
+        supabase
+          .from("ticoon_trilovations")
+          .select("*", {
+            count: "exact",
+            head: false, // Don't return 406 for empty results
           })
-          .returns<Database["public"]["Tables"]["ticoon_trilovations"]["Row"][]>(),
-        supabase.from('investments')
-          .select('*', { 
-            count: 'exact',
-            head: false // Don't return 406 for empty results
+          .returns<
+            Database["public"]["Tables"]["ticoon_trilovations"]["Row"][]
+          >(),
+        supabase
+          .from("investments")
+          .select("*", {
+            count: "exact",
+            head: false, // Don't return 406 for empty results
           })
-          .returns<Database["public"]["Tables"]["investments"]["Row"][]>()
+          .returns<Database["public"]["Tables"]["investments"]["Row"][]>(),
       ]);
 
-      console.log('LoadData: Raw responses:', {
+      console.log("LoadData: Raw responses:", {
         users: usersResponse,
         trilovations: trilovationsResponse,
         ticoonTrilovations: ticoonTrilovationsResponse,
-        investments: investmentsResponse
+        investments: investmentsResponse,
       });
 
       // Destructure data and errors
       const { data: users, error: usersError } = usersResponse;
-      const { data: trilovations, error: trilovationsError } = trilovationsResponse;
-      const { data: ticoonTrilovations, error: ticoonTrilovationsError } = ticoonTrilovationsResponse;
-      const { data: investments, error: investmentsError } = investmentsResponse;
+      const { data: trilovations, error: trilovationsError } =
+        trilovationsResponse;
+      const { data: ticoonTrilovations, error: ticoonTrilovationsError } =
+        ticoonTrilovationsResponse;
+      const { data: investments, error: investmentsError } =
+        investmentsResponse;
 
       // Check for errors
-      if (usersError) console.error('Users fetch error:', usersError);
-      if (trilovationsError) console.error('Trilovations fetch error:', trilovationsError);
-      if (ticoonTrilovationsError) console.error('TicoonTrilovations fetch error:', ticoonTrilovationsError);
-      if (investmentsError) console.error('Investments fetch error:', investmentsError);
+      if (usersError) console.error("Users fetch error:", usersError);
+      if (trilovationsError)
+        console.error("Trilovations fetch error:", trilovationsError);
+      if (ticoonTrilovationsError)
+        console.error(
+          "TicoonTrilovations fetch error:",
+          ticoonTrilovationsError
+        );
+      if (investmentsError)
+        console.error("Investments fetch error:", investmentsError);
 
       if (!users || !trilovations || !ticoonTrilovations || !investments) {
-        console.error('Missing data:', { users, trilovations, ticoonTrilovations, investments });
+        console.error("Missing data:", {
+          users,
+          trilovations,
+          ticoonTrilovations,
+          investments,
+        });
         return;
       }
 
-      console.log('LoadData: Processing data...', {
+      console.log("LoadData: Processing data...", {
         usersCount: users.length,
         trilovationsCount: trilovations.length,
         ticoonTrilovationsCount: ticoonTrilovations.length,
-        investmentsCount: investments.length
+        investmentsCount: investments.length,
       });
 
       // Filter trilovations based on status if filter is active
       let filteredTrilovations = trilovations;
       if (statusFilter) {
-        console.log('Filtering trilovations by status:', statusFilter);
-        console.log('Before filter:', trilovations.length);
-        filteredTrilovations = trilovations.filter(t => {
+        console.log("Filtering trilovations by status:", statusFilter);
+        console.log("Before filter:", trilovations.length);
+        filteredTrilovations = trilovations.filter((t) => {
           const matches = t.status === statusFilter;
-          console.log(`Trilovation ${t.name} status: ${t.status}, matches filter: ${matches}`);
+          console.log(
+            `Trilovation ${t.name} status: ${t.status}, matches filter: ${matches}`
+          );
           return matches;
         });
-        console.log('After filter:', filteredTrilovations.length);
+        console.log("After filter:", filteredTrilovations.length);
       }
 
       // Sort users by capital in descending order
       const ticoons = users
-        .filter(u => u.role === 'ticoon' || u.role === 'both')
+        .filter((u) => u.role === "ticoon" || u.role === "both")
         .sort((a, b) => b.capital - a.capital);
 
       const investors = users
-        .filter(u => u.role === 'investor' || u.role === 'both')
+        .filter((u) => u.role === "investor" || u.role === "both")
         .sort((a, b) => b.capital - a.capital);
 
-      console.log('LoadData: Filtered users:', {
+      console.log("LoadData: Filtered users:", {
         ticoonsCount: ticoons.length,
-        investorsCount: investors.length
+        investorsCount: investors.length,
       });
 
       // Sort trilovations by current_funds in ascending order
-      const sortedTrilovations = filteredTrilovations.sort((a, b) => a.current_funds - b.current_funds);
+      const sortedTrilovations = filteredTrilovations.sort(
+        (a, b) => a.current_funds - b.current_funds
+      );
 
       // Create nodes with sorted positions
       const ticoonStartX = 100;
@@ -313,119 +359,140 @@ export default function Home() {
       ticoons.forEach((ticoon, index) => {
         newNodes.push({
           id: `ticoon-${ticoon.id}`,
-          type: 'custom',
+          type: "custom",
           position: { x: ticoonStartX, y: startY + index * ticoonVerticalGap },
           data: {
-            type: 'ticoon',
+            type: "ticoon",
             label: `👨 ${ticoon.full_name}`,
             capital: ticoon.capital,
             userId: ticoon.id,
-            onSuccess: loadData
-          }
+            onSuccess: loadData,
+          },
         });
       });
 
-      console.log('LoadData: Created ticoon nodes:', newNodes.length);
+      console.log("LoadData: Created ticoon nodes:", newNodes.length);
 
       // Add Trilovation nodes
-      const trilovationPromises = sortedTrilovations.map(async (trilovation, index) => {
-        console.log('LoadData: Calculating runway for trilovation:', trilovation.id);
-        const runway = await calculateRunway(trilovation.id);
-        console.log('LoadData: Runway calculated:', { trilovationId: trilovation.id, runway });
-        return {
-          id: `trilovation-${trilovation.id}`,
-          type: 'custom',
-          position: { x: trilovationStartX, y: startY + index * trilovationVerticalGap },
-          data: {
-            type: 'trilovation' as const,
-            label: trilovation.name,
-            subLabel: trilovation.description || undefined,
-            runway,
-            totalCash: trilovation.current_funds,
-            dailyCost: trilovation.daily_cost,
+      const trilovationPromises = sortedTrilovations.map(
+        async (trilovation, index) => {
+          console.log(
+            "LoadData: Calculating runway for trilovation:",
+            trilovation.id
+          );
+          const runway = await calculateRunway(trilovation.id);
+          console.log("LoadData: Runway calculated:", {
             trilovationId: trilovation.id,
-            status: trilovation.status,
-            onSuccess: loadData
-          }
-        };
-      });
+            runway,
+          });
+          return {
+            id: `trilovation-${trilovation.id}`,
+            type: "custom",
+            position: {
+              x: trilovationStartX,
+              y: startY + index * trilovationVerticalGap,
+            },
+            data: {
+              type: "trilovation" as const,
+              label: trilovation.name,
+              subLabel: trilovation.description || undefined,
+              runway,
+              totalCash: trilovation.current_funds,
+              dailyCost: trilovation.daily_cost,
+              trilovationId: trilovation.id,
+              status: trilovation.status,
+              onSuccess: loadData,
+            },
+          };
+        }
+      );
 
       // Wait for all trilovation nodes to be created
       const trilovationNodes = await Promise.all(trilovationPromises);
       newNodes.push(...trilovationNodes);
 
-      console.log('LoadData: Created trilovation nodes:', trilovationNodes.length);
+      console.log(
+        "LoadData: Created trilovation nodes:",
+        trilovationNodes.length
+      );
 
       // Add Investor nodes
       investors.forEach((investor, index) => {
         newNodes.push({
           id: `investor-${investor.id}`,
-          type: 'custom',
-          position: { x: investorStartX, y: startY + index * investorVerticalGap },
+          type: "custom",
+          position: {
+            x: investorStartX,
+            y: startY + index * investorVerticalGap,
+          },
           data: {
-            type: 'investor',
+            type: "investor",
             label: `💰 ${investor.full_name}`,
             capital: investor.capital,
             userId: investor.id,
-            onSuccess: loadData
-          }
+            onSuccess: loadData,
+          },
         });
       });
 
       // Create edges for TiCoon -> Trilovation connections
       ticoonTrilovations.forEach((tt) => {
         // Find the trilovation node to get its name
-        const trilovationNode = newNodes.find(n => n.id === `trilovation-${tt.trilovation_id}`);
+        const trilovationNode = newNodes.find(
+          (n) => n.id === `trilovation-${tt.trilovation_id}`
+        );
         newEdges.push({
           id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
           source: `ticoon-${tt.ticoon_id}`,
           target: `trilovation-${tt.trilovation_id}`,
-          type: 'custom',
+          type: "custom",
           data: {
-            sourceType: 'ticoon',
-            targetType: 'trilovation',
+            sourceType: "ticoon",
+            targetType: "trilovation",
             trilovationId: tt.trilovation_id,
             trilovationName: trilovationNode?.data.label,
             userId: tt.ticoon_id,
-            onSuccess: loadData
+            onSuccess: loadData,
           },
-          style: { 
-            stroke: '#576ca8',
-            strokeWidth: 1.5
-          }
+          style: {
+            stroke: "#576ca8",
+            strokeWidth: 1.5,
+          },
         });
       });
 
       // Create edges for Trilovation -> Investor connections
       investments.forEach((investment) => {
         // Find the trilovation node to get its name
-        const trilovationNode = newNodes.find(n => n.id === `trilovation-${investment.trilovation_id}`);
+        const trilovationNode = newNodes.find(
+          (n) => n.id === `trilovation-${investment.trilovation_id}`
+        );
         newEdges.push({
           id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
           source: `trilovation-${investment.trilovation_id}`,
           target: `investor-${investment.investor_id}`,
-          type: 'custom',
+          type: "custom",
           data: {
-            sourceType: 'trilovation',
-            targetType: 'investor',
+            sourceType: "trilovation",
+            targetType: "investor",
             trilovationId: investment.trilovation_id,
             trilovationName: trilovationNode?.data.label,
             investorId: investment.investor_id,
             userId: investment.investor_id,
-            onSuccess: loadData
+            onSuccess: loadData,
           },
-          style: { 
-            stroke: '#576ca8',
+          style: {
+            stroke: "#576ca8",
             strokeWidth: 1,
-            strokeDasharray: '6,4'
-          }
+            strokeDasharray: "6,4",
+          },
         });
       });
 
       setNodes(newNodes);
       setEdges(newEdges);
     } catch (error) {
-      console.error('LoadData: Unexpected error:', error);
+      console.error("LoadData: Unexpected error:", error);
     } finally {
       setIsDataLoading(false);
     }
@@ -436,24 +503,26 @@ export default function Home() {
     const handleVisibilityChange = () => {
       if (!document.hidden && user && dbUser) {
         // When tab becomes visible, check if our subscriptions still exist
-        const hasAllSubscriptions = Object.values(subscriptionsRef.current).every(
-          subscription => subscription !== undefined
-        );
-        
+        const hasAllSubscriptions = Object.values(
+          subscriptionsRef.current
+        ).every((subscription) => subscription !== undefined);
+
         if (!hasAllSubscriptions) {
-          console.log('[DEBUG] Subscriptions inactive, reconnecting and reloading data');
+          console.log(
+            "[DEBUG] Subscriptions inactive, reconnecting and reloading data"
+          );
           // Re-establish subscriptions and reload data
           setupSubscriptions();
           loadData();
         } else {
-          console.log('[DEBUG] Subscriptions active, no reload needed');
+          console.log("[DEBUG] Subscriptions active, no reload needed");
         }
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [user, dbUser, loadData, setupSubscriptions]);
 
@@ -472,9 +541,15 @@ export default function Home() {
 
   // One-time data load when auth is ready
   useEffect(() => {
-    if (!hasLoadedRef.current && !authLoading && !profileLoading && user && dbUser) {
+    if (
+      !hasLoadedRef.current &&
+      !authLoading &&
+      !profileLoading &&
+      user &&
+      dbUser
+    ) {
       hasLoadedRef.current = true;
-      console.log('[DEBUG] Initial data load');
+      console.log("[DEBUG] Initial data load");
       loadData();
       // Set up subscriptions after initial load
       setupSubscriptions();
@@ -484,101 +559,130 @@ export default function Home() {
   // Add cleanup for subscriptions
   useEffect(() => {
     return () => {
-      console.log('[DEBUG] Component unmounting, cleaning up subscriptions');
-      Object.values(subscriptionsRef.current).forEach(subscription => {
+      console.log("[DEBUG] Component unmounting, cleaning up subscriptions");
+      Object.values(subscriptionsRef.current).forEach((subscription) => {
         subscription?.unsubscribe();
       });
       subscriptionsRef.current = {};
     };
   }, []);
 
-  const onConnect = useCallback(async (connection: Connection) => {
-    const sourceNode = nodes.find(n => n.id === connection.source);
-    const targetNode = nodes.find(n => n.id === connection.target);
-    
-    if (!sourceNode || !targetNode) return;
+  const onConnect = useCallback(
+    async (connection: Connection) => {
+      const sourceNode = nodes.find((n) => n.id === connection.source);
+      const targetNode = nodes.find((n) => n.id === connection.target);
 
-    // Track connection attempt
-    posthog.capture('connection_attempt', {
-      sourceType: sourceNode.data.type,
-      targetType: targetNode.data.type,
-      sourceLabel: sourceNode.data.label,
-      targetLabel: targetNode.data.label
-    });
+      if (!sourceNode || !targetNode) return;
 
-    // Only allow valid connections
-    const isValidConnection = (
-      // TiCoon -> Trilovation
-      (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') ||
-      // Trilovation -> Investor
-      (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor')
-    );
+      // Track connection attempt
+      posthog.capture("connection_attempt", {
+        sourceType: sourceNode.data.type,
+        targetType: targetNode.data.type,
+        sourceLabel: sourceNode.data.label,
+        targetLabel: targetNode.data.label,
+      });
 
-    if (!isValidConnection) {
-      showToast(handleError(new Error("Only TiCoon -> Trilovation and Trilovation -> Investor connections are allowed.")));
-      return;
-    }
+      // Only allow valid connections
+      const isValidConnection =
+        // TiCoon -> Trilovation
+        (sourceNode.data.type === "ticoon" &&
+          targetNode.data.type === "trilovation") ||
+        // Trilovation -> Investor
+        (sourceNode.data.type === "trilovation" &&
+          targetNode.data.type === "investor");
 
-    // Verify node ownership
-    if (sourceNode.data.type === 'ticoon' && sourceNode.data.userId !== user?.id) {
-      showToast(handleError(new Error("You can only connect your own TiCoon node.")));
-      return;
-    }
-
-    if (targetNode.data.type === 'investor' && targetNode.data.userId !== user?.id) {
-      showToast(handleError(new Error("You can only connect your own Investor node.")));
-      return;
-    }
-
-    try {
-      if (sourceNode.data.type === 'ticoon' && targetNode.data.type === 'trilovation') {
-        if (!sourceNode.data.userId || !targetNode.data.trilovationId) {
-          throw new Error("Missing required IDs for connection");
-        }
-        // Create TiCoon-Trilovation relationship
-        const { error: relationshipError } = await supabase
-          .from('ticoon_trilovations')
-          .insert({
-            ticoon_id: sourceNode.data.userId,
-            trilovation_id: targetNode.data.trilovationId
-          } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"]);
-
-        if (relationshipError) throw relationshipError;
-
-        showToast({
-          title: "Success",
-          description: "TiCoon connected to Trilovation successfully",
-          variant: "default"
-        });
-      } else if (sourceNode.data.type === 'trilovation' && targetNode.data.type === 'investor') {
-        // Make investment with 0 amount
-        const { error: investmentError } = await supabase.rpc('make_investment', {
-          p_investor_id: targetNode.data.userId,
-          p_trilovation_id: sourceNode.data.trilovationId,
-          p_amount: 0
-        });
-
-        if (investmentError) throw investmentError;
-
-        showToast({
-          title: "Success",
-          description: "Investment connection created successfully",
-          variant: "default"
-        });
+      if (!isValidConnection) {
+        showToast(
+          handleError(
+            new Error(
+              "Only TiCoon -> Trilovation and Trilovation -> Investor connections are allowed."
+            )
+          )
+        );
+        return;
       }
 
-      // Reload data after successful connection
-      loadData();
-    } catch (error) {
-      console.error('Error creating connection:', error);
-      showToast(handleError(error));
-      posthog.capture('connection_error', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        sourceType: sourceNode.data.type,
-        targetType: targetNode.data.type
-      });
-    }
-  }, [nodes, loadData, user?.id, showToast, posthog]);
+      // Verify node ownership
+      if (
+        sourceNode.data.type === "ticoon" &&
+        sourceNode.data.userId !== user?.id
+      ) {
+        showToast(
+          handleError(new Error("You can only connect your own TiCoon node."))
+        );
+        return;
+      }
+
+      if (
+        targetNode.data.type === "investor" &&
+        targetNode.data.userId !== user?.id
+      ) {
+        showToast(
+          handleError(new Error("You can only connect your own Investor node."))
+        );
+        return;
+      }
+
+      try {
+        if (
+          sourceNode.data.type === "ticoon" &&
+          targetNode.data.type === "trilovation"
+        ) {
+          if (!sourceNode.data.userId || !targetNode.data.trilovationId) {
+            throw new Error("Missing required IDs for connection");
+          }
+          // Create TiCoon-Trilovation relationship
+          const { error: relationshipError } = await supabase
+            .from("ticoon_trilovations")
+            .insert({
+              ticoon_id: sourceNode.data.userId,
+              trilovation_id: targetNode.data.trilovationId,
+            } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"]);
+
+          if (relationshipError) throw relationshipError;
+
+          showToast({
+            title: "Success",
+            description: "TiCoon connected to Trilovation successfully",
+            variant: "default",
+          });
+        } else if (
+          sourceNode.data.type === "trilovation" &&
+          targetNode.data.type === "investor"
+        ) {
+          // Make investment with 0 amount
+          const { error: investmentError } = await supabase.rpc(
+            "make_investment",
+            {
+              p_investor_id: targetNode.data.userId,
+              p_trilovation_id: sourceNode.data.trilovationId,
+              p_amount: 0,
+            }
+          );
+
+          if (investmentError) throw investmentError;
+
+          showToast({
+            title: "Success",
+            description: "Investment connection created successfully",
+            variant: "default",
+          });
+        }
+
+        // Reload data after successful connection
+        loadData();
+      } catch (error) {
+        console.error("Error creating connection:", error);
+        showToast(handleError(error));
+        posthog.capture("connection_error", {
+          error: error instanceof Error ? error.message : "Unknown error",
+          sourceType: sourceNode.data.type,
+          targetType: targetNode.data.type,
+        });
+      }
+    },
+    [nodes, loadData, user?.id, showToast, posthog]
+  );
 
   // Save viewport state when it changes
   const onViewportChange = useCallback((viewport: Viewport) => {
@@ -593,81 +697,102 @@ export default function Home() {
     setEdges((eds) => applyEdgeChanges(changes, eds));
   }, []);
 
-  const onNodeDragStop = useCallback((_: React.MouseEvent, node: Node<NodeData>) => {
-    // Track node drag
-    posthog.capture('node_drag', {
-      nodeType: node.data.type,
-      nodeLabel: node.data.label,
-      newPosition: node.position
-    });
-  }, [posthog]);
+  const onNodeDragStop = useCallback(
+    (_: React.MouseEvent, node: Node<NodeData>) => {
+      // Track node drag
+      posthog.capture("node_drag", {
+        nodeType: node.data.type,
+        nodeLabel: node.data.label,
+        newPosition: node.position,
+      });
+    },
+    [posthog]
+  );
 
   // Helper function to find connected nodes and edges
-  const findConnectedElements = useCallback((nodeId: string) => {
-    const connectedEdges = edges.filter(
-      edge => edge.source === nodeId || edge.target === nodeId
-    );
-    
-    const connectedNodeIds = new Set(
-      connectedEdges.flatMap(edge => [edge.source, edge.target])
-    );
-    // Remove the selected node from connected nodes
-    connectedNodeIds.delete(nodeId);
-    
-    return {
-      nodeIds: Array.from(connectedNodeIds),
-      edgeIds: connectedEdges.map(edge => edge.id)
-    };
-  }, [edges]);
+  const findConnectedElements = useCallback(
+    (nodeId: string) => {
+      const connectedEdges = edges.filter(
+        (edge) => edge.source === nodeId || edge.target === nodeId
+      );
+
+      const connectedNodeIds = new Set(
+        connectedEdges.flatMap((edge) => [edge.source, edge.target])
+      );
+      // Remove the selected node from connected nodes
+      connectedNodeIds.delete(nodeId);
+
+      return {
+        nodeIds: Array.from(connectedNodeIds),
+        edgeIds: connectedEdges.map((edge) => edge.id),
+      };
+    },
+    [edges]
+  );
 
   // Update nodes and edges with selection state
-  const updateNodesWithSelection = useCallback((nodeId: string | null) => {
-    if (!nodeId) {
-      // Clear all selections
-      setNodes(nodes => nodes.map(node => ({
-        ...node,
-        data: { ...node.data, isSelected: false, isRelated: false }
-      })));
-      setEdges(edges => edges.map(edge => ({
-        ...edge,
-        data: { ...edge.data, isHighlighted: false }
-      })));
-      return;
-    }
-
-    const { nodeIds: connectedNodeIds, edgeIds: connectedEdgeIds } = findConnectedElements(nodeId);
-    
-    setNodes(nodes => nodes.map(node => ({
-      ...node,
-      data: {
-        ...node.data,
-        isSelected: node.id === nodeId,
-        isRelated: connectedNodeIds.includes(node.id)
+  const updateNodesWithSelection = useCallback(
+    (nodeId: string | null) => {
+      if (!nodeId) {
+        // Clear all selections
+        setNodes((nodes) =>
+          nodes.map((node) => ({
+            ...node,
+            data: { ...node.data, isSelected: false, isRelated: false },
+          }))
+        );
+        setEdges((edges) =>
+          edges.map((edge) => ({
+            ...edge,
+            data: { ...edge.data, isHighlighted: false },
+          }))
+        );
+        return;
       }
-    })));
 
-    setEdges(edges => edges.map(edge => ({
-      ...edge,
-      data: {
-        ...edge.data,
-        isHighlighted: connectedEdgeIds.includes(edge.id)
-      }
-    })));
-  }, [findConnectedElements]);
+      const { nodeIds: connectedNodeIds, edgeIds: connectedEdgeIds } =
+        findConnectedElements(nodeId);
+
+      setNodes((nodes) =>
+        nodes.map((node) => ({
+          ...node,
+          data: {
+            ...node.data,
+            isSelected: node.id === nodeId,
+            isRelated: connectedNodeIds.includes(node.id),
+          },
+        }))
+      );
+
+      setEdges((edges) =>
+        edges.map((edge) => ({
+          ...edge,
+          data: {
+            ...edge.data,
+            isHighlighted: connectedEdgeIds.includes(edge.id),
+          },
+        }))
+      );
+    },
+    [findConnectedElements]
+  );
 
   // Handle node selection
-  const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
-    const newSelectedId = node.id === selectedNodeId ? null : node.id;
-    setSelectedNodeId(newSelectedId);
-    updateNodesWithSelection(newSelectedId);
+  const onNodeClick = useCallback(
+    (event: React.MouseEvent, node: Node) => {
+      const newSelectedId = node.id === selectedNodeId ? null : node.id;
+      setSelectedNodeId(newSelectedId);
+      updateNodesWithSelection(newSelectedId);
 
-    // Track node click
-    posthog.capture('node_click', {
-      nodeType: node.data.type,
-      nodeLabel: node.data.label,
-      isDeselect: newSelectedId === null
-    });
-  }, [selectedNodeId, updateNodesWithSelection, posthog]);
+      // Track node click
+      posthog.capture("node_click", {
+        nodeType: node.data.type,
+        nodeLabel: node.data.label,
+        isDeselect: newSelectedId === null,
+      });
+    },
+    [selectedNodeId, updateNodesWithSelection, posthog]
+  );
 
   // Clear selection when clicking on the canvas
   const onPaneClick = useCallback(() => {
@@ -678,8 +803,8 @@ export default function Home() {
   // Track filter changes
   useEffect(() => {
     if (statusFilter) {
-      posthog.capture('filter_change', {
-        newFilter: statusFilter
+      posthog.capture("filter_change", {
+        newFilter: statusFilter,
       });
     }
   }, [statusFilter, posthog]);
@@ -697,7 +822,7 @@ export default function Home() {
           <div className="flex-1 p-4 pt-16">
             <FilterPanel onStatusChange={setStatusFilter} />
             {!isDataLoading && (
-              <div style={{ width: '100vw', height: 'calc(100vh - 220px)' }}>
+              <div style={{ width: "100vw", height: "calc(100vh - 220px)" }}>
                 <ReactFlow
                   data-testid="react-flow"
                   nodes={nodes}
@@ -717,14 +842,16 @@ export default function Home() {
                   maxZoom={1.5}
                   fitViewOptions={{
                     padding: 0.2,
-                    duration: 200
+                    duration: 200,
                   }}
                 >
                   <Background />
                   <Controls />
                 </ReactFlow>
                 <AddTrilovationModal
-                  trigger={<FloatingActionButton onClick={handleAddTrilovation} />}
+                  trigger={
+                    <FloatingActionButton onClick={handleAddTrilovation} />
+                  }
                   onSuccess={loadData}
                 />
               </div>

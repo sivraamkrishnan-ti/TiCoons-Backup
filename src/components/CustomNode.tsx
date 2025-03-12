@@ -1,17 +1,26 @@
-import { Handle, Position } from '@xyflow/react';
-import { cn } from '@/lib/utils';
-import { MilestoneModal } from './MilestoneModal';
-import { RevenuePlanModal } from './RevenuePlanModal';
-import { EditTrilovationModal } from './EditTrilovationModal';
-import { Button } from './ui/button';
-import { Flag, LineChart, Play, Pause, Archive, DollarSign, ListTodo, Edit } from 'lucide-react';
-import type { Database } from '@/lib/database.types';
+import { Handle, Position } from "@xyflow/react";
+import { cn } from "@/lib/utils";
+import { MilestoneModal } from "./MilestoneModal";
+import { RevenuePlanModal } from "./RevenuePlanModal";
+import { EditTrilovationModal } from "./EditTrilovationModal";
+import { Button } from "./ui/button";
+import {
+  Flag,
+  LineChart,
+  Play,
+  Pause,
+  Archive,
+  DollarSign,
+  ListTodo,
+  Edit,
+} from "lucide-react";
+import type { Database } from "@/lib/database.types";
 
 const RUNWAY_WARNING_THRESHOLD = 5;
 
 interface CustomNodeProps {
   data: {
-    type: 'ticoon' | 'trilovation' | 'investor';
+    type: "ticoon" | "trilovation" | "investor";
     label: string;
     subLabel?: string;
     runway?: number;
@@ -26,7 +35,11 @@ interface CustomNodeProps {
   };
 }
 
-const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovation_status"] }) => {
+const StatusIcon = ({
+  status,
+}: {
+  status?: Database["public"]["Enums"]["trilovation_status"];
+}) => {
   if (!status) return null;
 
   const iconProps = {
@@ -37,7 +50,7 @@ const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovat
       status === "ABANDONED" && "text-red-500",
       status === "SOLD" && "text-blue-500",
       status === "INBACKLOG" && "text-gray-500"
-    )
+    ),
   };
 
   switch (status) {
@@ -57,56 +70,73 @@ const StatusIcon = ({ status }: { status?: Database["public"]["Enums"]["trilovat
 };
 
 export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
-  const { type, label, subLabel, runway, capital, totalCash, dailyCost, weeklyRevenue, isSelected, isRelated, status, onSuccess } = data;
-  
+  const {
+    type,
+    label,
+    subLabel,
+    runway,
+    capital,
+    totalCash,
+    dailyCost,
+    weeklyRevenue,
+    isSelected,
+    isRelated,
+    status,
+    onSuccess,
+  } = data;
+
   const handleDoubleClick = (e: React.MouseEvent) => {
-    if (type === 'trilovation') {
+    if (type === "trilovation") {
       e.stopPropagation();
       // Find and click the edit button
-      const editButton = document.querySelector(`[data-testid="trilovation-${id}-edit-button"]`) as HTMLButtonElement;
+      const editButton = document.querySelector(
+        `[data-testid="trilovation-${id}-edit-button"]`
+      ) as HTMLButtonElement;
       editButton?.click();
     }
   };
-  
+
   return (
     <div
       data-testid={id}
       onDoubleClick={handleDoubleClick}
       className={cn(
-        'shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] border-[0.5px] p-4 relative transition-all duration-200',
+        "shadow-[0_2px_14px_0_rgba(0,0,0,0.05)] border-[0.5px] p-4 relative transition-all duration-200",
         // Base background colors
-        type === 'ticoon' && 'bg-[hsl(227,49%,97%)]',
-        type === 'trilovation' && 'bg-[hsl(222,57%,97%)]',
-        type === 'investor' && 'bg-[hsl(224,32%,97%)]',
+        type === "ticoon" && "bg-[hsl(227,49%,97%)]",
+        type === "trilovation" && "bg-[hsl(222,57%,97%)]",
+        type === "investor" && "bg-[hsl(224,32%,97%)]",
         // Dimensions
-        type === 'trilovation' ? 'rounded-2xl w-[400px] h-[204px]' : 'rounded-full w-[240px] h-[100px]',
-        type === 'ticoon' && 'w-[240px] h-[70px]',
+        type === "trilovation"
+          ? "rounded-2xl w-[400px] h-[204px]"
+          : "rounded-full w-[240px] h-[100px]",
+        type === "ticoon" && "w-[240px] h-[70px]",
         // Border colors
-        type === 'ticoon' && 'border-[#1b264f]/10',
-        type === 'trilovation' && 'border-[#274690]/10',
-        type === 'investor' && 'border-[#576ca8]/10',
+        type === "ticoon" && "border-[#1b264f]/10",
+        type === "trilovation" && "border-[#274690]/10",
+        type === "investor" && "border-[#576ca8]/10",
         // Runway states
-        runway === 0 && 'border-2 border-red-500/50',
-        runway === 1 && 'border-2 border-amber-500/50',
+        runway === 0 && "border-2 border-red-500/50",
+        runway === 1 && "border-2 border-amber-500/50",
         // Selection states with enhanced backgrounds
         isSelected && [
-          'ring-4 ring-blue-500',
-          'shadow-[0_0_30px_rgba(59,130,246,0.5)]',
-          'scale-105',          
-          'bg-[hsl(223,77%,86%)]',
-          'border-blue-400'
+          "ring-4 ring-blue-500",
+          "shadow-[0_0_30px_rgba(59,130,246,0.5)]",
+          "scale-105",
+          "bg-[hsl(223,77%,86%)]",
+          "border-blue-400",
         ],
         isRelated && [
-          'ring-4 ring-blue-300/70',
-          'shadow-[0_0_20px_rgba(147,197,253,0.3)]',
-          'bg-[hsl(223,77%,87%)]',
-          'border-blue-300'
+          "ring-4 ring-blue-300/70",
+          "shadow-[0_0_20px_rgba(147,197,253,0.3)]",
+          "bg-[hsl(223,77%,87%)]",
+          "border-blue-300",
         ],
         // Hover state
-        'hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:scale-[1.02]'
+        "hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:scale-[1.02]"
       )}
     >
-      {type === 'trilovation' && (
+      {type === "trilovation" && (
         <>
           {status && (
             <div className="absolute top-2 left-3">
@@ -121,105 +151,122 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         </>
       )}
 
-      {type === 'ticoon' && (
-        <Handle 
-          type="source" 
-          position={Position.Right} 
+      {type === "ticoon" && (
+        <Handle
+          type="source"
+          position={Position.Right}
           className="!w-4 !h-4 !-right-4 !bg-[#1b264f] !border-4 !border-white !shadow-lg !rounded-full"
-          style={{ transform: 'translateX(0)' }}
+          style={{ transform: "translateX(0)" }}
         />
       )}
-      {type === 'trilovation' && (
+      {type === "trilovation" && (
         <>
-          <Handle 
-            type="target" 
-            position={Position.Left} 
+          <Handle
+            type="target"
+            position={Position.Left}
             className="!w-4 !h-4 !-left-4 !bg-[#274690] !border-4 !border-white !shadow-lg !rounded-full"
-            style={{ transform: 'translateX(0)' }}
+            style={{ transform: "translateX(0)" }}
           />
-          <Handle 
-            type="source" 
-            position={Position.Right} 
+          <Handle
+            type="source"
+            position={Position.Right}
             className="!w-4 !h-4 !-right-4 !bg-[#576ca8] !border-4 !border-white !shadow-lg !rounded-full"
-            style={{ transform: 'translateX(0)' }}
+            style={{ transform: "translateX(0)" }}
           />
         </>
       )}
-      {type === 'investor' && (
-        <Handle 
-          type="target" 
-          position={Position.Left} 
+      {type === "investor" && (
+        <Handle
+          type="target"
+          position={Position.Left}
           className="!w-4 !h-4 !-left-4 !bg-[#576ca8] !border-4 !border-white !shadow-lg !rounded-full"
-          style={{ transform: 'translateX(0)' }}
+          style={{ transform: "translateX(0)" }}
         />
       )}
 
-      <div className={cn(
-        "h-full flex flex-col",
-        type === 'ticoon' && "justify-center"
-      )}>
+      <div
+        className={cn(
+          "h-full flex flex-col",
+          type === "ticoon" && "justify-center"
+        )}
+      >
         <div className="text-center">
-          <h3 className={cn(
-            'font-semibold truncate',
-            type === 'ticoon' && 'text-[#1b264f]',
-            type === 'trilovation' && 'text-[#274690]',
-            type === 'investor' && 'text-[#576ca8]'
-          )}>
+          <h3
+            className={cn(
+              "font-semibold truncate",
+              type === "ticoon" && "text-[#1b264f]",
+              type === "trilovation" && "text-[#274690]",
+              type === "investor" && "text-[#576ca8]"
+            )}
+          >
             {label}
           </h3>
-          
-          {subLabel && type !== 'ticoon' && (
-            <p className="text-sm text-[#302b27]/70 mt-1 mb-2 line-clamp-2 h-[2.5rem] min-h-[2.5rem]">{subLabel}</p>
+
+          {subLabel && type !== "ticoon" && (
+            <p className="text-sm text-[#302b27]/70 mt-1 mb-2 line-clamp-2 h-[2.5rem] min-h-[2.5rem]">
+              {subLabel}
+            </p>
           )}
         </div>
-        
-        {type !== 'ticoon' && (
+
+        {type !== "ticoon" && (
           <>
             <div className="flex-1" />
             <div className="w-full h-px bg-[#302b27]/10 mb-4 flex-shrink-0" />
           </>
         )}
-        
+
         <div className="flex flex-col items-center gap-1.5">
           {capital && (
             <div className="text-sm text-center">
-              <span className="text-[#302b27]/70">Capital:</span>{' '}
-              <span className={cn(
-                'font-medium',
-                type === 'ticoon' && 'text-[#1b264f]',
-                type === 'trilovation' && 'text-[#274690]',
-                type === 'investor' && 'text-[#576ca8]'
-              )}>
+              <span className="text-[#302b27]/70">Capital:</span>{" "}
+              <span
+                className={cn(
+                  "font-medium",
+                  type === "ticoon" && "text-[#1b264f]",
+                  type === "trilovation" && "text-[#274690]",
+                  type === "investor" && "text-[#576ca8]"
+                )}
+              >
                 ${capital.toLocaleString()}
               </span>
             </div>
           )}
-          
+
           {runway !== undefined && runway !== null && (
             <div className="text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-[#302b27]/70">Runway:</span>{' '}
-                <span className={cn(
-                  'font-medium',
-                  runway === 0 && 'text-red-600',
-                  runway === 1 && 'text-red-600',
-                  runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && 'text-amber-600',
-                  runway > RUNWAY_WARNING_THRESHOLD && 'text-emerald-600'
-                )}>
-                  {runway === 0 ? 'No runway' : `${runway} weekdays`}
+                <span className="text-[#302b27]/70">Runway:</span>{" "}
+                <span
+                  className={cn(
+                    "font-medium",
+                    runway === 0 && "text-red-600",
+                    runway === 1 && "text-red-600",
+                    runway > 1 &&
+                      runway <= RUNWAY_WARNING_THRESHOLD &&
+                      "text-amber-600",
+                    runway > RUNWAY_WARNING_THRESHOLD && "text-emerald-600"
+                  )}
+                >
+                  {runway === 0 ? "No runway" : `${runway} weekdays`}
                 </span>
               </div>
               <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                <div 
+                <div
                   className={cn(
-                    'h-full rounded-full transition-all',
-                    runway === 0 && 'bg-red-500 w-full opacity-20',
-                    runway === 1 && 'bg-red-500',
-                    runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && 'bg-amber-500',
-                    runway > RUNWAY_WARNING_THRESHOLD && 'bg-emerald-500'
+                    "h-full rounded-full transition-all",
+                    runway === 0 && "bg-red-500 w-full opacity-20",
+                    runway === 1 && "bg-red-500",
+                    runway > 1 &&
+                      runway <= RUNWAY_WARNING_THRESHOLD &&
+                      "bg-amber-500",
+                    runway > RUNWAY_WARNING_THRESHOLD && "bg-emerald-500"
                   )}
-                  style={{ 
-                    width: runway === 0 ? '100%' : `${Math.min((runway / 20) * 100, 100)}%`
+                  style={{
+                    width:
+                      runway === 0
+                        ? "100%"
+                        : `${Math.min((runway / 20) * 100, 100)}%`,
                   }}
                 />
               </div>
@@ -227,7 +274,7 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
             </div>
           )}
 
-          {type === 'trilovation' && (
+          {type === "trilovation" && (
             <>
               <div className="flex items-center gap-2">
                 {dailyCost !== undefined && (
@@ -245,9 +292,9 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
               </div>
               <div className="flex items-center gap-2 mt-2">
                 <EditTrilovationModal
-                  trilovationId={id.replace('trilovation-', '')}
+                  trilovationId={id.replace("trilovation-", "")}
                   trigger={
-                    <Button 
+                    <Button
                       variant="default"
                       className="bg-indigo-400 hover:bg-indigo-500 text-white shadow-md"
                       data-testid={`trilovation-${id}-edit-button`}
@@ -259,9 +306,9 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
                   onSuccess={onSuccess}
                 />
                 <MilestoneModal
-                  trilovationId={id.replace('trilovation-', '')}
+                  trilovationId={id.replace("trilovation-", "")}
                   trigger={
-                    <Button 
+                    <Button
                       variant="default"
                       className="bg-blue-500 hover:bg-blue-700 text-white shadow-md"
                     >
@@ -272,9 +319,9 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
                   onSuccess={onSuccess}
                 />
                 <RevenuePlanModal
-                  trilovationId={id.replace('trilovation-', '')}
+                  trilovationId={id.replace("trilovation-", "")}
                   trigger={
-                    <Button 
+                    <Button
                       variant="default"
                       className="bg-green-500 hover:bg-green-700 text-white shadow-md"
                     >
@@ -291,4 +338,4 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
       </div>
     </div>
   );
-} 
+}

@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useToast } from '@/lib/toast-context';
-import { handleError } from '@/lib/handle-error';
+import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/lib/toast-context";
+import { handleError } from "@/lib/handle-error";
 
 interface MakeInvestmentProps {
   investorId: string;
@@ -10,8 +10,13 @@ interface MakeInvestmentProps {
   onSuccess?: () => void;
 }
 
-export function MakeInvestment({ investorId, trilovationId, investorCapital, onSuccess }: MakeInvestmentProps) {
-  const [amount, setAmount] = useState('');
+export function MakeInvestment({
+  investorId,
+  trilovationId,
+  investorCapital,
+  onSuccess,
+}: MakeInvestmentProps) {
+  const [amount, setAmount] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
@@ -23,34 +28,37 @@ export function MakeInvestment({ investorId, trilovationId, investorCapital, onS
 
     if (investmentAmount > investorCapital) {
       showToast({
-        title: 'Error',
-        description: 'Investment amount cannot exceed your available capital.',
-        variant: 'destructive'
+        title: "Error",
+        description: "Investment amount cannot exceed your available capital.",
+        variant: "destructive",
       });
       setIsSubmitting(false);
       return;
     }
 
     try {
-      const { error: transactionError } = await supabase.rpc('make_investment', {
-        p_investor_id: investorId,
-        p_trilovation_id: trilovationId,
-        p_amount: investmentAmount
-      });
+      const { error: transactionError } = await supabase.rpc(
+        "make_investment",
+        {
+          p_investor_id: investorId,
+          p_trilovation_id: trilovationId,
+          p_amount: investmentAmount,
+        }
+      );
 
       if (transactionError) throw transactionError;
 
       // Reset form
-      setAmount('');
+      setAmount("");
       onSuccess?.();
-      
+
       showToast({
-        title: 'Success',
-        description: 'Investment made successfully',
-        variant: 'default'
+        title: "Success",
+        description: "Investment made successfully",
+        variant: "default",
       });
     } catch (error) {
-      console.error('Error making investment:', error);
+      console.error("Error making investment:", error);
       showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
@@ -60,7 +68,10 @@ export function MakeInvestment({ investorId, trilovationId, investorCapital, onS
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="amount"
+          className="block text-sm font-medium text-gray-700"
+        >
           Investment Amount ($)
         </label>
         <input
@@ -81,11 +92,16 @@ export function MakeInvestment({ investorId, trilovationId, investorCapital, onS
 
       <button
         type="submit"
-        disabled={isSubmitting || !amount || parseFloat(amount) <= 0 || parseFloat(amount) > investorCapital}
+        disabled={
+          isSubmitting ||
+          !amount ||
+          parseFloat(amount) <= 0 ||
+          parseFloat(amount) > investorCapital
+        }
         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50"
       >
-        {isSubmitting ? 'Investing...' : 'Make Investment'}
+        {isSubmitting ? "Investing..." : "Make Investment"}
       </button>
     </form>
   );
-} 
+}

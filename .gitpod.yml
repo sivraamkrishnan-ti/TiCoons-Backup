@@ -37,6 +37,7 @@ vscode:
     - github.copilot
     - github.copilot-chat
     - ms-playwright.playwright
+    - denoland.vscode-deno
 
 ports:
   - port: 3000

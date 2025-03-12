@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { createContext, useContext, useEffect, useState } from 'react';
-import { User } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { createContext, useContext, useEffect, useState } from "react";
+import { User } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
 
 type AuthContextType = {
   user: User | null;
@@ -18,17 +18,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    console.log('AuthProvider: Starting initialization');
+    console.log("AuthProvider: Starting initialization");
 
     const initializeAuth = async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        console.log('AuthProvider: Got session:', session, 'Error:', error);
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+        console.log("AuthProvider: Got session:", session, "Error:", error);
 
         if (!mounted) return;
 
         if (error) {
-          console.error('AuthProvider: Error getting session:', error);
+          console.error("AuthProvider: Error getting session:", error);
           setUser(null);
           setLoading(false);
           return;
@@ -41,7 +44,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setLoading(false);
       } catch (error) {
-        console.error('AuthProvider: Unexpected error during initialization:', error);
+        console.error(
+          "AuthProvider: Unexpected error during initialization:",
+          error
+        );
         if (mounted) {
           setUser(null);
           setLoading(false);
@@ -52,12 +58,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initializeAuth();
 
     // Subscribe to auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (!mounted) return;
-        setUser(session?.user || null);
-      }
-    );
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!mounted) return;
+      setUser(session?.user || null);
+    });
 
     return () => {
       mounted = false;
@@ -70,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   };
 
-  console.log('AuthProvider: Rendering with state:', { user, loading });
+  console.log("AuthProvider: Rendering with state:", { user, loading });
 
   return (
     <AuthContext.Provider
@@ -88,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 }

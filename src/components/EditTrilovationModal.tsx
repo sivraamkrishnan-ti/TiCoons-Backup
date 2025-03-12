@@ -27,7 +27,11 @@ interface EditTrilovationModalProps {
   onSuccess?: () => void;
 }
 
-export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: EditTrilovationModalProps) {
+export function EditTrilovationModal({
+  trilovationId,
+  trigger,
+  onSuccess,
+}: EditTrilovationModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [primaryRepo, setPrimaryRepo] = useState("");
@@ -45,7 +49,10 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
       }
 
       // Check if user is a TiCoon for this trilovation using helper
-      const { data: connection } = await fetchTicoonTrilovation(trilovationId, dbUser.id);
+      const { data: connection } = await fetchTicoonTrilovation(
+        trilovationId,
+        dbUser.id
+      );
       setIsAuthorized(Boolean(connection));
     };
     initializeAuth();
@@ -80,8 +87,10 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
         .update({
           name,
           description,
-          primary_repo: primaryRepo
-        } satisfies Partial<Database["public"]["Tables"]["trilovations"]["Update"]>)
+          primary_repo: primaryRepo,
+        } satisfies Partial<
+          Database["public"]["Tables"]["trilovations"]["Update"]
+        >)
         .eq("id", trilovationId);
 
       if (error) throw error;
@@ -103,14 +112,17 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
   };
 
   return (
-    <Dialog open={open} onOpenChange={(newOpen) => {
-      setOpen(newOpen);
-      if (newOpen) {
-        fetchTrilovation();
-      }
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (newOpen) {
+          fetchTrilovation();
+        }
+      }}
+    >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent 
+      <DialogContent
         className="sm:max-w-[500px] isolate"
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
@@ -129,10 +141,7 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
           </DialogTitle>
         </DialogHeader>
 
-        <form 
-          onSubmit={handleSubmit} 
-          className="space-y-4"
-        >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Name</Label>
             <Input
@@ -194,4 +203,4 @@ export function EditTrilovationModal({ trilovationId, trigger, onSuccess }: Edit
       </DialogContent>
     </Dialog>
   );
-} 
+}

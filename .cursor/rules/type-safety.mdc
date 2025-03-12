@@ -1,0 +1,6 @@
+---
+description: general code generation
+globs: 
+alwaysApply: false
+---
+- Type safety is key. Use defensively typed functions and variables.

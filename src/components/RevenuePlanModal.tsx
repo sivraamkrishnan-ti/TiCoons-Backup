@@ -31,7 +31,11 @@ interface RevenuePlanModalProps {
   onSuccess?: () => void;
 }
 
-export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenuePlanModalProps) {
+export function RevenuePlanModal({
+  trilovationId,
+  trigger,
+  onSuccess,
+}: RevenuePlanModalProps) {
   const [revenuePlan, setRevenuePlan] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -50,7 +54,10 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
       }
 
       // Check if user is a TiCoon for this trilovation using helper
-      const { data: connection } = await fetchTicoonTrilovation(trilovationId, dbUser.id);
+      const { data: connection } = await fetchTicoonTrilovation(
+        trilovationId,
+        dbUser.id
+      );
       setIsAuthorized(Boolean(connection));
     };
     initializeAuth();
@@ -60,7 +67,10 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
     try {
       const { data, error } = await supabase
         .from("trilovations")
-        .select<string, Database["public"]["Tables"]["trilovations"]["Row"]>("revenue_plan")
+        .select<
+          string,
+          Database["public"]["Tables"]["trilovations"]["Row"]
+        >("revenue_plan")
         .eq("id", trilovationId)
         .maybeSingle();
 
@@ -80,7 +90,9 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
       setIsSubmitting(true);
       const { error } = await supabase
         .from("trilovations")
-        .update({ revenue_plan: editedPlan } satisfies Partial<Database["public"]["Tables"]["trilovations"]["Update"]>)
+        .update({ revenue_plan: editedPlan } satisfies Partial<
+          Database["public"]["Tables"]["trilovations"]["Update"]
+        >)
         .eq("id", trilovationId);
 
       if (error) throw error;
@@ -102,20 +114,28 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
   };
 
   return (
-    <Dialog open={open} onOpenChange={(newOpen) => {
-      setOpen(newOpen);
-      if (newOpen) {
-        setLoading(true);
-        fetchRevenuePlan();
-      } else {
-        setIsEditing(false);
-      }
-    }}>
-      <DialogTrigger asChild onClick={() => {
-        setOpen(true);
-        setLoading(true);
-        fetchRevenuePlan();
-      }}>{trigger}</DialogTrigger>
+    <Dialog
+      open={open}
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (newOpen) {
+          setLoading(true);
+          fetchRevenuePlan();
+        } else {
+          setIsEditing(false);
+        }
+      }}
+    >
+      <DialogTrigger
+        asChild
+        onClick={() => {
+          setOpen(true);
+          setLoading(true);
+          fetchRevenuePlan();
+        }}
+      >
+        {trigger}
+      </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Revenue Plan</DialogTitle>
@@ -174,7 +194,11 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
                           className={!isAuthorized ? "cursor-not-allowed" : ""}
                           data-testid="revenue-plan-edit-button"
                         >
-                          {isAuthorized ? "Edit Plan" : <Lock className="h-4 w-4" />}
+                          {isAuthorized ? (
+                            "Edit Plan"
+                          ) : (
+                            <Lock className="h-4 w-4" />
+                          )}
                         </Button>
                       </span>
                     </TooltipTrigger>
@@ -192,4 +216,4 @@ export function RevenuePlanModal({ trilovationId, trigger, onSuccess }: RevenueP
       </DialogContent>
     </Dialog>
   );
-} 
+}

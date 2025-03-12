@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
@@ -13,7 +13,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user && !loading) {
-      router.push('/');
+      router.push("/");
     }
   }, [user, loading, router]);
 
@@ -44,12 +44,12 @@ export default function LoginPage() {
         </div>
         <Auth
           supabaseClient={supabase}
-          appearance={{ 
+          appearance={{
             theme: ThemeSupa,
             style: {
-              button: { background: 'rgb(59 130 246)', color: 'white' },
-              anchor: { color: 'rgb(59 130 246)' }
-            }
+              button: { background: "rgb(59 130 246)", color: "white" },
+              anchor: { color: "rgb(59 130 246)" },
+            },
           }}
           theme="light"
           providers={["google"]}
@@ -57,4 +57,4 @@ export default function LoginPage() {
       </div>
     </div>
   );
-} 
+}

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from "react";
 
 interface KeepAliveProps {
   children: ReactNode;
@@ -20,10 +20,10 @@ export function KeepAlive({ children, id }: KeepAliveProps) {
       while (wrapper.firstChild) {
         wrapper.removeChild(wrapper.firstChild);
       }
-      
+
       // If we have a cached version, move its children to the new wrapper
       const cachedChildren = Array.from(cachedWrapper.children);
-      cachedChildren.forEach(child => {
+      cachedChildren.forEach((child) => {
         wrapper.appendChild(child.cloneNode(true));
       });
     }
@@ -38,16 +38,16 @@ export function KeepAlive({ children, id }: KeepAliveProps) {
   }, [id]);
 
   return (
-    <div 
-      ref={wrapperRef} 
-      data-keep-alive-id={id} 
-      style={{ 
-        height: '100%', 
-        width: '100%',
-        position: 'relative'
+    <div
+      ref={wrapperRef}
+      data-keep-alive-id={id}
+      style={{
+        height: "100%",
+        width: "100%",
+        position: "relative",
       }}
     >
       {children}
     </div>
   );
-} 
+}

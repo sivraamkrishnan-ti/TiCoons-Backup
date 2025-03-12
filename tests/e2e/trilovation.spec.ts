@@ -9,7 +9,6 @@ if (!supabaseUrl || !supabaseServiceKey) {
 }
 
 test.describe("Trilovation Management", () => {
-  
   test("requires name to create trilovation", async ({ page }) => {
     await loginAsTicoon(page);
 
@@ -38,8 +37,8 @@ test.describe("Trilovation Management", () => {
 
     // Verify no trilovation was created
     const trilovationNode = page.locator('[data-testid^="trilovation-"]', {
-      has: page.locator('h3', { hasText: "Test Trilovation" })
+      has: page.locator("h3", { hasText: "Test Trilovation" }),
     });
     await expect(trilovationNode).not.toBeVisible();
   });
-}); 
+});

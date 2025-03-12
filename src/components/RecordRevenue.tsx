@@ -1,15 +1,18 @@
-import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useToast } from '@/lib/toast-context';
-import { handleError } from '@/lib/handle-error';
+import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/lib/toast-context";
+import { handleError } from "@/lib/handle-error";
 
 interface RecordRevenueProps {
   trilovationId: string;
   onSuccess?: () => void;
 }
 
-export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) {
-  const [amount, setAmount] = useState('');
+export function RecordRevenue({
+  trilovationId,
+  onSuccess,
+}: RecordRevenueProps) {
+  const [amount, setAmount] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
@@ -19,24 +22,24 @@ export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) 
 
     try {
       // Record the revenue
-      const { error: revenueError } = await supabase.rpc('record_revenue', {
+      const { error: revenueError } = await supabase.rpc("record_revenue", {
         p_trilovation_id: trilovationId,
-        p_amount: parseFloat(amount)
+        p_amount: parseFloat(amount),
       });
 
       if (revenueError) throw revenueError;
 
       // Reset form
-      setAmount('');
+      setAmount("");
       onSuccess?.();
-      
+
       showToast({
-        title: 'Success',
-        description: 'Revenue recorded successfully',
-        variant: 'default'
+        title: "Success",
+        description: "Revenue recorded successfully",
+        variant: "default",
       });
     } catch (error) {
-      console.error('Error recording revenue:', error);
+      console.error("Error recording revenue:", error);
       showToast(handleError(error));
     } finally {
       setIsSubmitting(false);
@@ -46,7 +49,10 @@ export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="amount"
+          className="block text-sm font-medium text-gray-700"
+        >
           Revenue Amount ($)
         </label>
         <input
@@ -66,8 +72,8 @@ export function RecordRevenue({ trilovationId, onSuccess }: RecordRevenueProps) 
         disabled={isSubmitting || !amount || parseFloat(amount) <= 0}
         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
       >
-        {isSubmitting ? 'Recording...' : 'Record Revenue'}
+        {isSubmitting ? "Recording..." : "Record Revenue"}
       </button>
     </form>
   );
-} 
+}

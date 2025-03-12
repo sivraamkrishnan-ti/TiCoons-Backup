@@ -14,7 +14,7 @@ const baseClient = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
 test.describe("Milestones", () => {
   test.setTimeout(120000); // Increase timeout to 2 minutes
-  
+
   let testUser: Awaited<ReturnType<typeof createTestUser>>;
   let trilovation: Database["public"]["Tables"]["trilovations"]["Row"];
 
@@ -29,7 +29,9 @@ test.describe("Milestones", () => {
         name: "Test Trilovation",
         description: "Test Description",
         daily_cost: 100,
-      } satisfies Partial<Database["public"]["Tables"]["trilovations"]["Insert"]>)
+      } satisfies Partial<
+        Database["public"]["Tables"]["trilovations"]["Insert"]
+      >)
       .select()
       .single();
 
@@ -43,7 +45,7 @@ test.describe("Milestones", () => {
       .from("ticoon_trilovations")
       .insert({
         ticoon_id: testUser.id,
-        trilovation_id: trilovation.id
+        trilovation_id: trilovation.id,
       } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"])
       .select();
 
@@ -58,46 +60,47 @@ test.describe("Milestones", () => {
       .from("milestones")
       .delete()
       .eq("trilovation_id", trilovation.id);
-    
+
     await baseClient
       .from("ticoon_trilovations")
       .delete()
       .eq("trilovation_id", trilovation.id);
-    
-    await baseClient
-      .from("trilovations")
-      .delete()
-      .eq("id", trilovation.id);
-    
+
+    await baseClient.from("trilovations").delete().eq("id", trilovation.id);
+
     await baseClient.auth.admin.deleteUser(testUser.id);
   });
 
   test("unauthorized user cannot manage milestones", async ({ page }) => {
     // First, log out the current user
-    await page.getByRole('button', { name: 'Logout' }).click();
-    
+    await page.getByRole("button", { name: "Logout" }).click();
+
     // Wait for redirect to login page
     await page.waitForURL("**/login");
-    
+
     // Create an unauthorized user (watcher)
     const unauthorizedUser = await createTestUser(page, roles.watcher);
 
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
-    await expect(page.getByText(`Welcome, ${unauthorizedUser.username}`)).toBeVisible();
+    await expect(
+      page.getByText(`Welcome, ${unauthorizedUser.username}`)
+    ).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Wait for loading state to be complete
-    await page.waitForSelector('[data-testid="react-flow"]', { state: 'visible' });
-    
-    // Create a test milestone 
+    await page.waitForSelector('[data-testid="react-flow"]', {
+      state: "visible",
+    });
+
+    // Create a test milestone
     const { data: milestone, error: milestoneError } = await baseClient
       .from("milestones")
       .insert({
@@ -117,13 +120,15 @@ test.describe("Milestones", () => {
 
     // Find our specific trilovation node and click its Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -132,28 +137,34 @@ test.describe("Milestones", () => {
     await expect(dialog).toBeVisible();
 
     // Wait for table to be visible first
-    await dialog.locator('table').waitFor({ state: 'visible', timeout: 10000 });
-    
+    await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
+
     // Wait for the milestone to appear in the list with increased timeout
-    await expect(dialog.getByText("Test Milestone")).toBeVisible({ timeout: 15000 });
+    await expect(dialog.getByText("Test Milestone")).toBeVisible({
+      timeout: 15000,
+    });
 
     // Verify Add New button is disabled
-    const addNewButton = dialog.getByRole('button', { name: 'Add New' });
+    const addNewButton = dialog.getByRole("button", { name: "Add New" });
     await expect(addNewButton).toBeDisabled();
 
     // Wait for table cell containing the action buttons to be visible
-    const actionCell = dialog.locator('table tbody tr').first().locator('td').last();
+    const actionCell = dialog
+      .locator("table tbody tr")
+      .first()
+      .locator("td")
+      .last();
     await expect(actionCell).toBeVisible();
 
     // Verify both buttons are disabled and show lock icons
-    const buttons = actionCell.getByRole('button');
+    const buttons = actionCell.getByRole("button");
     await expect(buttons).toHaveCount(2);
-    
+
     // Both buttons should be disabled
     for (const button of await buttons.all()) {
       await expect(button).toBeDisabled();
       // Verify it has a lock icon
-      const lockIcon = button.locator('svg.lucide-lock');
+      const lockIcon = button.locator("svg.lucide-lock");
       await expect(lockIcon).toBeVisible();
     }
 
@@ -167,28 +178,32 @@ test.describe("Milestones", () => {
   test("shows empty state and can open milestone modal", async ({ page }) => {
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
     await expect(page.getByText(`Welcome, ${testUser.username}`)).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Wait for loading state to be complete
-    await page.waitForSelector('[data-testid="react-flow"]', { state: 'visible' });
-    
+    await page.waitForSelector('[data-testid="react-flow"]', {
+      state: "visible",
+    });
+
     // Find our specific trilovation node and click its Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -198,7 +213,9 @@ test.describe("Milestones", () => {
 
     // Verify empty state
     await expect(dialog.getByText("No milestones found")).toBeVisible();
-    await expect(dialog.getByText("Add your first milestone to track progress")).toBeVisible();
+    await expect(
+      dialog.getByText("Add your first milestone to track progress")
+    ).toBeVisible();
 
     // Take a screenshot
     await page.screenshot({ path: "test-results/milestones-empty-state.png" });
@@ -207,19 +224,20 @@ test.describe("Milestones", () => {
   test("can view and manage milestones", async ({ page }) => {
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
     await expect(page.getByText(`Welcome, ${testUser.username}`)).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Wait for loading state to be complete
-    await page.waitForSelector('[data-testid="react-flow"]', { state: 'visible' });
-    
+    await page.waitForSelector('[data-testid="react-flow"]', {
+      state: "visible",
+    });
 
     // Create a test milestone
     const { data: milestone, error: milestoneError } = await baseClient
@@ -240,13 +258,15 @@ test.describe("Milestones", () => {
     }
     // Find our specific trilovation node and click its Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -254,9 +274,11 @@ test.describe("Milestones", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
 
-    await dialog.locator('table').waitFor({ state: 'visible', timeout: 10000 })
-    // Wait for the milestone to appear in the list 
-    await expect(dialog.getByText("Test Milestone")).toBeVisible({ timeout: 15000 });
+    await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
+    // Wait for the milestone to appear in the list
+    await expect(dialog.getByText("Test Milestone")).toBeVisible({
+      timeout: 15000,
+    });
 
     // Take a screenshot of initial state
     await page.screenshot({ path: "test-results/milestone-initial.png" });
@@ -297,28 +319,32 @@ test.describe("Milestones", () => {
   test("can open Add New milestone dialog", async ({ page }) => {
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
     await expect(page.getByText(`Welcome, ${testUser.username}`)).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Wait for loading state to be complete
-    await page.waitForSelector('[data-testid="react-flow"]', { state: 'visible' });
-    
+    await page.waitForSelector('[data-testid="react-flow"]', {
+      state: "visible",
+    });
+
     // Find and click the Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -328,7 +354,7 @@ test.describe("Milestones", () => {
     await dialog.getByRole("button", { name: "Add New" }).click();
 
     // Verify Add New dialog is shown
-    await expect(page.getByText('Title')).toBeVisible();
+    await expect(page.getByText("Title")).toBeVisible();
 
     // Take a screenshot
     await page.screenshot({ path: "test-results/add-milestone-dialog.png" });
@@ -337,28 +363,32 @@ test.describe("Milestones", () => {
   test("can create a new milestone", async ({ page }) => {
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
     await expect(page.getByText(`Welcome, ${testUser.username}`)).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Wait for loading state to be complete
-    await page.waitForSelector('[data-testid="react-flow"]', { state: 'visible' });
-    
+    await page.waitForSelector('[data-testid="react-flow"]', {
+      state: "visible",
+    });
+
     // Find and click the Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -370,18 +400,26 @@ test.describe("Milestones", () => {
     await dialog.getByRole("button", { name: "Add New" }).click();
 
     // Fill in the form
-    await page.getByTestId("milestone-title-input").fill("Test Milestone Creation");
+    await page
+      .getByTestId("milestone-title-input")
+      .fill("Test Milestone Creation");
     await page.getByTestId("milestone-beneficiary-input").fill("Customer");
-    await page.getByTestId("milestone-benefit-input").fill("This is a test benefit");
-    
+    await page
+      .getByTestId("milestone-benefit-input")
+      .fill("This is a test benefit");
+
     // Take a screenshot before submitting
-    await page.screenshot({ path: "test-results/new-milestone-form-filled.png" });
+    await page.screenshot({
+      path: "test-results/new-milestone-form-filled.png",
+    });
 
     // Submit the form
     await page.getByTestId("milestone-submit-button").click();
 
     // Wait for success message
-    await expect(page.getByText("Milestone created successfully")).toBeVisible();
+    await expect(
+      page.getByText("Milestone created successfully")
+    ).toBeVisible();
 
     // Verify the milestone appears in the list
     await expect(page.getByText("Test Milestone Creation")).toBeVisible();
@@ -405,13 +443,15 @@ test.describe("Milestones", () => {
     });
   });
 
-  test("investor can view and update but not create milestones", async ({ page }) => {
+  test("investor can view and update but not create milestones", async ({
+    page,
+  }) => {
     // First, log out the current user
-    await page.getByRole('button', { name: 'Logout' }).click();
-    
+    await page.getByRole("button", { name: "Logout" }).click();
+
     // Wait for redirect to login page
     await page.waitForURL("**/login");
-    
+
     // Create an investor user
     const investor = await createTestUser(page, roles.investor);
 
@@ -421,7 +461,7 @@ test.describe("Milestones", () => {
       .insert({
         investor_id: investor.id,
         trilovation_id: trilovation.id,
-        amount: 1000
+        amount: 1000,
       } satisfies Database["public"]["Tables"]["investments"]["Insert"]);
 
     if (investmentError) {
@@ -448,25 +488,27 @@ test.describe("Milestones", () => {
 
     // Navigate to the home page
     await page.goto("/");
-    
+
     // Wait for welcome message and graph to load
     await expect(page.getByText(`Welcome, ${investor.username}`)).toBeVisible();
     const reactFlow = page.locator('[data-testid="react-flow"]');
     await expect(reactFlow).toBeVisible();
-    
+
     // Wait for the viewport to be visible
-    const reactFlowViewport = page.locator('.react-flow__viewport');
+    const reactFlowViewport = page.locator(".react-flow__viewport");
     await expect(reactFlowViewport).toBeVisible();
-    
+
     // Find our specific trilovation node and click its Milestones button
     const trilovationNodeId = `trilovation-${trilovation.id}`;
-    const trilovationNode = page.locator(`[data-testid="${trilovationNodeId}"]`);
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
-    
+
     // Force click the button to bypass any intercepting elements
     await page.evaluate((nodeId) => {
       const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector('button');
+      const button = node?.querySelector("button");
       button?.click();
     }, trilovationNodeId);
 
@@ -475,28 +517,36 @@ test.describe("Milestones", () => {
     await expect(dialog).toBeVisible();
 
     // Wait for table to be visible
-    await dialog.locator('table').waitFor({ state: 'visible', timeout: 10000 });
-    
+    await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
+
     // Verify milestone is visible
-    await expect(dialog.getByText("Test Milestone")).toBeVisible({ timeout: 15000 });
+    await expect(dialog.getByText("Test Milestone")).toBeVisible({
+      timeout: 15000,
+    });
 
     // Verify Add New button is disabled with correct tooltip
-    const addNewButton = dialog.getByRole('button', { name: /Add New/ });
+    const addNewButton = dialog.getByRole("button", { name: /Add New/ });
     await expect(addNewButton).toBeDisabled();
-    
+
     // Verify Complete button is enabled (investors can update)
-    const actionCell = dialog.locator('table tbody tr').first().locator('td').last();
-    const completeButton = actionCell.getByRole('button', { name: 'Complete' });
+    const actionCell = dialog
+      .locator("table tbody tr")
+      .first()
+      .locator("td")
+      .last();
+    const completeButton = actionCell.getByRole("button", { name: "Complete" });
     await expect(completeButton).toBeEnabled();
 
     // Also verify Edit button is enabled
-    const editButton = actionCell.getByRole('button', { name: 'Edit' });
+    const editButton = actionCell.getByRole("button", { name: "Edit" });
     await expect(editButton).toBeEnabled();
 
     // Take a screenshot of the state
-    await page.screenshot({ path: "test-results/investor-milestone-permissions.png" });
+    await page.screenshot({
+      path: "test-results/investor-milestone-permissions.png",
+    });
 
     // Clean up the investor user
     await baseClient.auth.admin.deleteUser(investor.id);
   });
-}); 
+});

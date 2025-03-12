@@ -34,7 +34,11 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -60,7 +64,11 @@ interface EditMilestoneFormProps {
   onCancel: () => void;
 }
 
-function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFormProps) {
+function AddMilestoneForm({
+  trilovationId,
+  onSuccess,
+  onCancel,
+}: AddMilestoneFormProps) {
   const [title, setTitle] = useState("");
   const [beneficiary, setBeneficiary] = useState("");
   const [benefit, setBenefit] = useState("");
@@ -72,7 +80,7 @@ function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFo
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // No need for stopPropagation since we've disabled all automatic closing
-    
+
     if (!dueDate) {
       showToast({
         title: "Error",
@@ -84,16 +92,14 @@ function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFo
 
     try {
       setIsSubmitting(true);
-      const { error } = await supabase
-        .from("milestones")
-        .insert({
-          trilovation_id: trilovationId,
-          title,
-          beneficiary,
-          benefit,
-          due_date: dueDate.toISOString(),
-          completed: false,
-        } satisfies Database["public"]["Tables"]["milestones"]["Insert"]);
+      const { error } = await supabase.from("milestones").insert({
+        trilovation_id: trilovationId,
+        title,
+        beneficiary,
+        benefit,
+        due_date: dueDate.toISOString(),
+        completed: false,
+      } satisfies Database["public"]["Tables"]["milestones"]["Insert"]);
 
       if (error) throw error;
 
@@ -108,7 +114,7 @@ function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFo
       setBeneficiary("");
       setBenefit("");
       setDueDate(new Date());
-      
+
       // Call onSuccess to update the list
       onSuccess?.();
     } catch (error) {
@@ -210,7 +216,11 @@ function AddMilestoneForm({ trilovationId, onSuccess, onCancel }: AddMilestoneFo
   );
 }
 
-function EditMilestoneForm({ milestone, onSuccess, onCancel }: EditMilestoneFormProps) {
+function EditMilestoneForm({
+  milestone,
+  onSuccess,
+  onCancel,
+}: EditMilestoneFormProps) {
   const [title, setTitle] = useState(milestone.title);
   const [beneficiary, setBeneficiary] = useState(milestone.beneficiary);
   const [benefit, setBenefit] = useState(milestone.benefit);
@@ -221,7 +231,7 @@ function EditMilestoneForm({ milestone, onSuccess, onCancel }: EditMilestoneForm
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!dueDate) {
       showToast({
         title: "Error",
@@ -241,7 +251,9 @@ function EditMilestoneForm({ milestone, onSuccess, onCancel }: EditMilestoneForm
           benefit,
           due_date: dueDate.toISOString(),
           updated_at: new Date().toISOString(),
-        } satisfies Partial<Database["public"]["Tables"]["milestones"]["Update"]>)
+        } satisfies Partial<
+          Database["public"]["Tables"]["milestones"]["Update"]
+        >)
         .eq("id", milestone.id);
 
       if (error) throw error;
@@ -251,7 +263,7 @@ function EditMilestoneForm({ milestone, onSuccess, onCancel }: EditMilestoneForm
         description: "Milestone updated successfully",
         variant: "default",
       });
-      
+
       onSuccess?.();
     } catch (error) {
       console.error("Error updating milestone:", error);
@@ -352,7 +364,11 @@ function EditMilestoneForm({ milestone, onSuccess, onCancel }: EditMilestoneForm
   );
 }
 
-export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneModalProps) {
+export function MilestoneModal({
+  trilovationId,
+  trigger,
+  onSuccess,
+}: MilestoneModalProps) {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -362,16 +378,21 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
   const [canCreate, setCanCreate] = useState(false);
   const { showToast } = useToast();
   const { dbUser } = useProfile();
-  const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(null);
+  const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(
+    null
+  );
 
   useEffect(() => {
     const initializeAuth = async () => {
       const checkAuthorization = async () => {
         if (!dbUser) return { canView: false, canCreate: false };
-    
+
         // Check if user is connected to this trilovation using helper
-        const { data: connection } = await fetchTicoonTrilovation(trilovationId, dbUser.id);
-    
+        const { data: connection } = await fetchTicoonTrilovation(
+          trilovationId,
+          dbUser.id
+        );
+
         // Check if user is an investor in this trilovation
         const { data: investments, error: investmentError } = await supabase
           .from("investments")
@@ -381,15 +402,15 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
           .maybeSingle();
 
         if (investmentError) {
-          console.error('Error checking investment status:', investmentError);
+          console.error("Error checking investment status:", investmentError);
           return { canView: false, canCreate: false };
         }
-    
+
         // Both ticoons and investors can view/update milestones
         const canView = Boolean(connection || investments);
         // Only ticoons can create milestones
         const canCreate = Boolean(connection);
-        
+
         return { canView, canCreate };
       };
 
@@ -424,16 +445,16 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
       setUpdatingId(milestoneId);
       const { error } = await supabase
         .from("milestones")
-        .update({ completed: true } satisfies Partial<Database["public"]["Tables"]["milestones"]["Update"]>)
+        .update({ completed: true } satisfies Partial<
+          Database["public"]["Tables"]["milestones"]["Update"]
+        >)
         .eq("id", milestoneId);
 
       if (error) throw error;
 
       // Update local state directly since we know the change
       setMilestones((prev) =>
-        prev.map((m) =>
-          m.id === milestoneId ? { ...m, completed: true } : m
-        )
+        prev.map((m) => (m.id === milestoneId ? { ...m, completed: true } : m))
       );
 
       showToast({
@@ -458,16 +479,16 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
       setUpdatingId(milestoneId);
       const { error } = await supabase
         .from("milestones")
-        .update({ completed: false } satisfies Partial<Database["public"]["Tables"]["milestones"]["Update"]>)
+        .update({ completed: false } satisfies Partial<
+          Database["public"]["Tables"]["milestones"]["Update"]
+        >)
         .eq("id", milestoneId);
 
       if (error) throw error;
 
       // Update local state directly since we know the change
       setMilestones((prev) =>
-        prev.map((m) =>
-          m.id === milestoneId ? { ...m, completed: false } : m
-        )
+        prev.map((m) => (m.id === milestoneId ? { ...m, completed: false } : m))
       );
 
       showToast({
@@ -498,28 +519,44 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
   };
 
   return (
-    <Dialog open={open} onOpenChange={(newOpen) => {
-      setOpen(newOpen);
-      if (newOpen) {
-        setLoading(true);
-        fetchMilestones();
-      } else {
-        // Reset state when closing
-        setShowAddNew(false);
-        setEditingMilestone(null);
-      }
-    }}>
-      <DialogTrigger asChild onClick={() => {
-        setOpen(true);
-        setLoading(true);
-        fetchMilestones();
-      }}>{trigger}</DialogTrigger>
-      <DialogContent 
-        className={showAddNew || editingMilestone ? "sm:max-w-[500px]" : "sm:max-w-[1200px]"}
+    <Dialog
+      open={open}
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (newOpen) {
+          setLoading(true);
+          fetchMilestones();
+        } else {
+          // Reset state when closing
+          setShowAddNew(false);
+          setEditingMilestone(null);
+        }
+      }}
+    >
+      <DialogTrigger
+        asChild
+        onClick={() => {
+          setOpen(true);
+          setLoading(true);
+          fetchMilestones();
+        }}
+      >
+        {trigger}
+      </DialogTrigger>
+      <DialogContent
+        className={
+          showAddNew || editingMilestone
+            ? "sm:max-w-[500px]"
+            : "sm:max-w-[1200px]"
+        }
       >
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>
-            {editingMilestone ? "Edit Milestone" : showAddNew ? "Add New Milestone" : "Milestones"}
+            {editingMilestone
+              ? "Edit Milestone"
+              : showAddNew
+                ? "Add New Milestone"
+                : "Milestones"}
           </DialogTitle>
         </DialogHeader>
 
@@ -552,9 +589,9 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -588,7 +625,9 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
             ) : milestones.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 <p>No milestones found</p>
-                <p className="text-sm">Add your first milestone to track progress</p>
+                <p className="text-sm">
+                  Add your first milestone to track progress
+                </p>
               </div>
             ) : (
               <Table>
@@ -609,7 +648,10 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
                         {milestone.title}
                       </TableCell>
                       <TableCell>{milestone.beneficiary}</TableCell>
-                      <TableCell className="max-w-md truncate" title={milestone.benefit}>
+                      <TableCell
+                        className="max-w-md truncate"
+                        title={milestone.benefit}
+                      >
                         {milestone.benefit}
                       </TableCell>
                       <TableCell>
@@ -656,16 +698,25 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
                                       }}
                                       disabled={!isAuthorized}
                                       className={`bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800 ${
-                                        !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                                        !isAuthorized
+                                          ? "cursor-not-allowed opacity-50"
+                                          : ""
                                       }`}
                                     >
-                                      {isAuthorized ? "Edit" : <Lock className="h-4 w-4" />}
+                                      {isAuthorized ? (
+                                        "Edit"
+                                      ) : (
+                                        <Lock className="h-4 w-4" />
+                                      )}
                                     </Button>
                                   </span>
                                 </TooltipTrigger>
                                 {!isAuthorized && (
                                   <TooltipContent>
-                                    <p>You are not authorized to edit milestones for this trilovation</p>
+                                    <p>
+                                      You are not authorized to edit milestones
+                                      for this trilovation
+                                    </p>
                                   </TooltipContent>
                                 )}
                               </Tooltip>
@@ -682,15 +733,23 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
                                           e.preventDefault();
                                           e.stopPropagation();
                                           if (!isAuthorized) return;
-                                          await handleMarkComplete(milestone.id);
+                                          await handleMarkComplete(
+                                            milestone.id
+                                          );
                                           e.stopPropagation();
                                         }}
                                         disabled={!isAuthorized}
                                         className={`bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:text-green-800 ${
-                                          !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                                          !isAuthorized
+                                            ? "cursor-not-allowed opacity-50"
+                                            : ""
                                         }`}
                                       >
-                                        {isAuthorized ? "Complete" : <Lock className="h-4 w-4" />}
+                                        {isAuthorized ? (
+                                          "Complete"
+                                        ) : (
+                                          <Lock className="h-4 w-4" />
+                                        )}
                                       </Button>
                                     ) : (
                                       <Button
@@ -705,17 +764,26 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
                                         }}
                                         disabled={!isAuthorized}
                                         className={`bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800 ${
-                                          !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                                          !isAuthorized
+                                            ? "cursor-not-allowed opacity-50"
+                                            : ""
                                         }`}
                                       >
-                                        {isAuthorized ? "Reopen" : <Lock className="h-4 w-4" />}
+                                        {isAuthorized ? (
+                                          "Reopen"
+                                        ) : (
+                                          <Lock className="h-4 w-4" />
+                                        )}
                                       </Button>
                                     )}
                                   </span>
                                 </TooltipTrigger>
                                 {!isAuthorized && (
                                   <TooltipContent>
-                                    <p>You are not authorized to manage milestones for this trilovation</p>
+                                    <p>
+                                      You are not authorized to manage
+                                      milestones for this trilovation
+                                    </p>
                                   </TooltipContent>
                                 )}
                               </Tooltip>
@@ -733,4 +801,4 @@ export function MilestoneModal({ trilovationId, trigger, onSuccess }: MilestoneM
       </DialogContent>
     </Dialog>
   );
-} 
+}
