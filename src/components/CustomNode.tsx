@@ -311,6 +311,7 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
                     <Button
                       variant="default"
                       className="bg-blue-500 hover:bg-blue-700 text-white shadow-md"
+                      data-testid={`trilovation-${id}-milestones-button`}
                     >
                       <Flag className="h-4 w-4" />
                       Milestones

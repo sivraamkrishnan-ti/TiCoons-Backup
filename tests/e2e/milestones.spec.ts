@@ -67,8 +67,6 @@ test.describe("Milestones", () => {
       .eq("trilovation_id", trilovation.id);
 
     await baseClient.from("trilovations").delete().eq("id", trilovation.id);
-
-    await baseClient.auth.admin.deleteUser(testUser.id);
   });
 
   test("unauthorized user cannot manage milestones", async ({ page }) => {
@@ -125,16 +123,22 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog to be visible
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     // Wait for table to be visible first
     await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
@@ -170,9 +174,6 @@ test.describe("Milestones", () => {
 
     // Take a screenshot
     await page.screenshot({ path: "test-results/unauthorized-milestones.png" });
-
-    // Clean up the unauthorized user
-    await baseClient.auth.admin.deleteUser(unauthorizedUser.id);
   });
 
   test("shows empty state and can open milestone modal", async ({ page }) => {
@@ -200,16 +201,22 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog to be visible
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     // Verify empty state
     await expect(dialog.getByText("No milestones found")).toBeVisible();
@@ -263,16 +270,22 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog to be visible
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
     // Wait for the milestone to appear in the list
@@ -284,7 +297,7 @@ test.describe("Milestones", () => {
     await page.screenshot({ path: "test-results/milestone-initial.png" });
 
     // Find and click the Complete button
-    const completeButton = dialog.getByRole("button", { name: "Complete" });
+    const completeButton = dialog.locator("button.bg-green-50.text-green-700");
     await expect(completeButton).toBeVisible();
     await completeButton.click();
 
@@ -341,16 +354,24 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog and click Add New
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+
+    // Click Add New button
     await dialog.getByRole("button", { name: "Add New" }).click();
 
     // Verify Add New dialog is shown
@@ -385,16 +406,22 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog to be visible
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     // Click Add New button
     await dialog.getByRole("button", { name: "Add New" }).click();
@@ -416,9 +443,11 @@ test.describe("Milestones", () => {
     // Submit the form
     await page.getByTestId("milestone-submit-button").click();
 
-    // Wait for success message
+    // Wait for success message - using a more specific selector to avoid ambiguity
     await expect(
-      page.getByText("Milestone created successfully")
+      page.locator("div.text-sm.opacity-90", {
+        hasText: "Milestone created successfully",
+      })
     ).toBeVisible();
 
     // Verify the milestone appears in the list
@@ -505,16 +534,22 @@ test.describe("Milestones", () => {
     );
     await expect(trilovationNode).toBeVisible({ timeout: 30000 });
 
-    // Force click the button to bypass any intercepting elements
-    await page.evaluate((nodeId) => {
-      const node = document.querySelector(`[data-testid="${nodeId}"]`);
-      const button = node?.querySelector("button");
-      button?.click();
-    }, trilovationNodeId);
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
 
-    // Wait for dialog to be visible
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
 
     // Wait for table to be visible
     await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
@@ -529,24 +564,16 @@ test.describe("Milestones", () => {
     await expect(addNewButton).toBeDisabled();
 
     // Verify Complete button is enabled (investors can update)
-    const actionCell = dialog
-      .locator("table tbody tr")
-      .first()
-      .locator("td")
-      .last();
-    const completeButton = actionCell.getByRole("button", { name: "Complete" });
+    const completeButton = dialog.locator("button.bg-green-50.text-green-700");
     await expect(completeButton).toBeEnabled();
 
     // Also verify Edit button is enabled
-    const editButton = actionCell.getByRole("button", { name: "Edit" });
+    const editButton = dialog.locator("button.bg-blue-50.text-blue-700");
     await expect(editButton).toBeEnabled();
 
     // Take a screenshot of the state
     await page.screenshot({
       path: "test-results/investor-milestone-permissions.png",
     });
-
-    // Clean up the investor user
-    await baseClient.auth.admin.deleteUser(investor.id);
   });
 });

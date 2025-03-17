@@ -39,8 +39,12 @@ describe("Process Daily Costs", () => {
         .select()
         .single();
 
-      if (error1) throw error1;
-      if (!ticoon1) throw new Error("Failed to create test ticoon 1");
+      if (error1) {
+        console.error("Failed to create test ticoon 1:", error1);
+        throw error1;
+      }
+      if (!ticoon1)
+        throw new Error("No data returned when creating test ticoon 1");
 
       const { data: ticoon2, error: error2 } = await supabase
         .from("users")
@@ -53,8 +57,12 @@ describe("Process Daily Costs", () => {
         .select()
         .single();
 
-      if (error2) throw error2;
-      if (!ticoon2) throw new Error("Failed to create test ticoon 2");
+      if (error2) {
+        console.error("Failed to create test ticoon 2:", error2);
+        throw error2;
+      }
+      if (!ticoon2)
+        throw new Error("No data returned when creating test ticoon 2");
 
       ticoon1Id = ticoon1.id;
       ticoon2Id = ticoon2.id;
@@ -70,8 +78,36 @@ describe("Process Daily Costs", () => {
         .select()
         .single();
 
-      if (error3) throw error3;
-      if (!trilovation) throw new Error("Failed to create test trilovation");
+      if (error3) {
+        console.error("Failed to create test trilovation:", error3);
+        // Clean up created users before throwing
+        await supabase
+          .from("users")
+          .delete()
+          .in("id", [ticoon1Id, ticoon2Id])
+          .then(
+            () =>
+              console.log("Cleaned up users after trilovation creation failed"),
+            (cleanupError) =>
+              console.error("Failed to clean up users:", cleanupError)
+          );
+        throw error3;
+      }
+      if (!trilovation) {
+        await supabase
+          .from("users")
+          .delete()
+          .in("id", [ticoon1Id, ticoon2Id])
+          .then(
+            () =>
+              console.log(
+                "Cleaned up users after no trilovation data returned"
+              ),
+            (cleanupError) =>
+              console.error("Failed to clean up users:", cleanupError)
+          );
+        throw new Error("No data returned when creating test trilovation");
+      }
 
       trilovationId = trilovation.id;
 
@@ -89,25 +125,138 @@ describe("Process Daily Costs", () => {
           },
         ]);
 
-      if (error4) throw error4;
+      if (error4) {
+        console.error("Failed to create ticoon associations:", error4);
+        // Clean up created resources in reverse order
+        await supabase
+          .from("trilovations")
+          .delete()
+          .eq("id", trilovationId)
+          .then(
+            () =>
+              console.log("Cleaned up trilovation after association failed"),
+            (cleanupError) =>
+              console.error("Failed to clean up trilovation:", cleanupError)
+          );
+        await supabase
+          .from("users")
+          .delete()
+          .in("id", [ticoon1Id, ticoon2Id])
+          .then(
+            () => console.log("Cleaned up users after association failed"),
+            (cleanupError) =>
+              console.error("Failed to clean up users:", cleanupError)
+          );
+        throw error4;
+      }
     } catch (error) {
-      console.error("Setup failed:", error);
+      console.error("Setup failed. Error details:", {
+        error,
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+        details: error instanceof Object ? JSON.stringify(error) : undefined,
+      });
       throw error;
     }
   });
 
   afterAll(async () => {
-    // Cleanup test data
-    await supabase
-      .from("cost_records")
-      .delete()
-      .eq("trilovation_id", trilovationId);
-    await supabase
-      .from("ticoon_trilovations")
-      .delete()
-      .eq("trilovation_id", trilovationId);
-    await supabase.from("trilovations").delete().eq("id", trilovationId);
-    await supabase.from("users").delete().in("id", [ticoon1Id, ticoon2Id]);
+    try {
+      // Cleanup test data - order matters for foreign key constraints
+      const cleanupSteps = [
+        {
+          name: "transfers_by_trilovation",
+          action: () =>
+            supabase
+              .from("transfers")
+              .delete()
+              .eq("trilovation_id", trilovationId),
+        },
+        {
+          name: "transfers_by_users",
+          action: () =>
+            supabase
+              .from("transfers")
+              .delete()
+              .in("user_id", [ticoon1Id, ticoon2Id]),
+        },
+        {
+          name: "cost_records",
+          action: () =>
+            supabase
+              .from("cost_records")
+              .delete()
+              .eq("trilovation_id", trilovationId),
+        },
+        {
+          name: "ticoon_trilovations_by_trilovation",
+          action: () =>
+            supabase
+              .from("ticoon_trilovations")
+              .delete()
+              .eq("trilovation_id", trilovationId),
+        },
+        {
+          name: "ticoon_trilovations_by_users",
+          action: () =>
+            supabase
+              .from("ticoon_trilovations")
+              .delete()
+              .in("ticoon_id", [ticoon1Id, ticoon2Id]),
+        },
+        {
+          name: "trilovations",
+          action: () =>
+            supabase.from("trilovations").delete().eq("id", trilovationId),
+        },
+        {
+          name: "users",
+          action: () =>
+            supabase
+              .from("users")
+              .delete()
+              .in("email", [
+                "test_ticoon1@test.com",
+                "test_ticoon2@test.com",
+                "test_ticoon3_equal_dist@test.com",
+              ]),
+        },
+      ];
+
+      const failures: string[] = [];
+
+      for (const step of cleanupSteps) {
+        try {
+          const { error } = await step.action();
+          if (error) {
+            const message = `Error cleaning up ${step.name}: ${error.message}`;
+            console.error(message);
+            failures.push(message);
+          } else {
+            console.log(`Successfully cleaned up ${step.name}`);
+          }
+        } catch (error) {
+          const message = `Failed to clean up ${step.name}: ${error instanceof Error ? error.message : "Unknown error"}`;
+          console.error(message);
+          failures.push(message);
+        }
+      }
+
+      if (failures.length > 0) {
+        throw new Error(`Test cleanup failed:\n${failures.join("\n")}`);
+      }
+    } catch (error) {
+      console.error("Cleanup failed. Error details:", {
+        error,
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+        details: error instanceof Object ? JSON.stringify(error) : undefined,
+      });
+      // Make the test fail with a descriptive error
+      throw new Error(
+        "Test cleanup failed - database may contain orphaned test data. See error details above."
+      );
+    }
   });
 
   it("should process normal cost when funds are sufficient", async () => {
@@ -311,6 +460,10 @@ describe("Process Daily Costs", () => {
   it("should maintain state consistency over multiple days", async () => {
     // Reset state for this multi-day test
     await supabase
+      .from("transfers")
+      .delete()
+      .eq("trilovation_id", trilovationId);
+    await supabase
       .from("cost_records")
       .delete()
       .eq("trilovation_id", trilovationId);
@@ -337,8 +490,8 @@ describe("Process Daily Costs", () => {
     }
 
     // After 3 days of 100 cost each, starting from 250:
-    // Day 1: 250 - 100 = 150
-    // Day 2: 150 - 100 = 50
+    // Day 1: 250 - 100 = 150 (from funds)
+    // Day 2: 150 - 100 = 50 (from funds)
     // Day 3: 50 - 100 = shortfall of 50 (distributed to TiCoons)
 
     const { data: trilovation } = await supabase
@@ -354,9 +507,55 @@ describe("Process Daily Costs", () => {
       .from("cost_records")
       .select()
       .eq("trilovation_id", trilovationId)
-      .in("deduction_date", dates);
+      .in("deduction_date", dates)
+      .order("deduction_date");
 
     expect(costRecords).toHaveLength(4); // 3 regular deductions + 1 shortfall record
+
+    // First two days should use funds
+    expect(costRecords![0].amount).toBe(100); // Day 1: 100 from funds
+    expect(costRecords![1].amount).toBe(100); // Day 2: 100 from funds
+
+    // Third day should have two records:
+    // - One for the remaining 50 from funds
+    // - One for the 50 shortfall split between TiCoons
+    expect(costRecords![2].amount).toBe(50); // Day 3: 50 from funds
+    expect(costRecords![3].amount).toBe(50); // Day 3: 50 shortfall
+
+    // Verify TiCoons' final capital
+    const { data: ticoons } = await supabase
+      .from("users")
+      .select("id, capital")
+      .in("id", [ticoon1Id, ticoon2Id]);
+
+    const ticoon1 = ticoons!.find((t) => t.id === ticoon1Id);
+    const ticoon2 = ticoons!.find((t) => t.id === ticoon2Id);
+
+    // Each TiCoon should have contributed 25 (half of the 50 shortfall)
+    expect(ticoon1?.capital).toBe(975); // 1000 - 25
+    expect(ticoon2?.capital).toBe(975); // 1000 - 25
+
+    // Verify transfer records
+    const { data: transfers } = await supabase
+      .from("transfers")
+      .select()
+      .eq("trilovation_id", trilovationId)
+      .order("created_at");
+
+    expect(transfers).toHaveLength(2); // One transfer per TiCoon for the shortfall
+
+    // Sort transfers by user_id to match with specific TiCoons
+    const sortedTransfers = transfers!.sort((a, b) =>
+      a.user_id.localeCompare(b.user_id)
+    );
+
+    // Verify first TiCoon's transfer
+    expect(sortedTransfers[0].user_id).toBe(ticoon1Id);
+    expect(sortedTransfers[0].amount).toBe(25);
+
+    // Verify second TiCoon's transfer
+    expect(sortedTransfers[1].user_id).toBe(ticoon2Id);
+    expect(sortedTransfers[1].amount).toBe(25);
   });
 
   it("should handle exact boundary condition", async () => {
@@ -518,6 +717,14 @@ describe("Process Daily Costs", () => {
     } finally {
       // Cleanup - ensure this runs even if test fails
       await supabase
+        .from("transfers")
+        .delete()
+        .eq("trilovation_id", equalDistributionTrilovation.id);
+      await supabase
+        .from("transfers")
+        .delete()
+        .in("user_id", [testTicoon3.id, ticoon1Id]);
+      await supabase
         .from("cost_records")
         .delete()
         .eq("trilovation_id", equalDistributionTrilovation.id);
@@ -594,7 +801,7 @@ describe("Process Daily Costs", () => {
 
       expect(trilovation?.current_funds).toBe(0);
 
-      // Verify ticoon capitals were reduced equally
+      // Verify TiCoons' capital was reduced equally
       const { data: ticoons } = await supabase
         .from("users")
         .select("id, capital")
@@ -607,7 +814,7 @@ describe("Process Daily Costs", () => {
       expect(ticoon1?.capital).toBe(950); // 1000 - (100 * 0.5)
       expect(ticoon2?.capital).toBe(950); // 1000 - (100 * 0.5)
 
-      // Verify cost record
+      // Verify cost record was created
       const { data: costRecords } = await supabase
         .from("cost_records")
         .select()
@@ -615,9 +822,33 @@ describe("Process Daily Costs", () => {
         .eq("deduction_date", testDate);
 
       expect(costRecords).toHaveLength(1);
-      expect(costRecords![0].amount).toBe(100);
+      expect(costRecords![0].amount).toBe(dailyCost);
+
+      // Verify transfer records were created
+      const { data: transfers } = await supabase
+        .from("transfers")
+        .select()
+        .eq("trilovation_id", zeroFundsTrilovation.id);
+
+      expect(transfers).toHaveLength(2); // One transfer per TiCoon
+
+      // Sort transfers by user_id to match with specific TiCoons
+      const sortedTransfers = transfers!.sort((a, b) =>
+        a.user_id.localeCompare(b.user_id)
+      );
+
+      // Verify first TiCoon's transfer
+      expect(sortedTransfers[0].user_id).toBe(ticoon1Id);
+      expect(sortedTransfers[0].amount).toBe(50);
+      // Verify second TiCoon's transfer
+      expect(sortedTransfers[1].user_id).toBe(ticoon2Id);
+      expect(sortedTransfers[1].amount).toBe(50);
     } finally {
-      // Cleanup
+      // Clean up the test data
+      await supabase
+        .from("transfers")
+        .delete()
+        .eq("trilovation_id", zeroFundsTrilovation.id);
       await supabase
         .from("cost_records")
         .delete()

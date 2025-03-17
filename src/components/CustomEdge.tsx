@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 
 interface TransferFundsFormProps {
   trilovationId: string;
-  investorId: string;
+  userId: string;
   onSuccess?: () => void;
 }
 
@@ -17,7 +17,6 @@ interface EdgeData {
   targetType?: "ticoon" | "trilovation" | "investor";
   trilovationId?: string;
   trilovationName?: string;
-  investorId?: string;
   userId?: string;
   onSuccess?: () => void;
   isHighlighted?: boolean;
@@ -25,7 +24,7 @@ interface EdgeData {
 
 function TransferFundsForm({
   trilovationId,
-  investorId,
+  userId,
   onSuccess,
 }: TransferFundsFormProps) {
   const [amount, setAmount] = useState("");
@@ -40,13 +39,13 @@ function TransferFundsForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    console.log("Submitting transfer:", { trilovationId, investorId, amount });
+    console.log("Submitting transfer:", { trilovationId, userId, amount });
 
     try {
       const { data, error } = await supabase.rpc("transfer_funds", {
         p_trilovation_id: trilovationId,
         p_amount: parseFloat(amount),
-        p_investor_id: investorId,
+        p_user_id: userId,
       });
 
       console.log("Transfer response:", { data, error });
@@ -73,7 +72,7 @@ function TransferFundsForm({
 
   console.log("Rendering TransferFundsForm:", {
     trilovationId,
-    investorId,
+    userId,
     amount,
   });
 
@@ -175,8 +174,8 @@ export function CustomEdge({
   // Only show button if current user owns this edge
   const canInjectCash =
     currentUserId &&
-    ((isTrilovationToInvestor && data.investorId === currentUserId) ||
-      (isTicoonToTrilovation && data.userId === currentUserId));
+    (isTrilovationToInvestor || isTicoonToTrilovation) &&
+    data.userId === currentUserId;
 
   // Calculate position at 35% of the edge length
   const buttonX =
@@ -230,9 +229,7 @@ export function CustomEdge({
             >
               <TransferFundsForm
                 trilovationId={data.trilovationId}
-                investorId={
-                  isTrilovationToInvestor ? data.investorId! : data.userId!
-                }
+                userId={data.userId!}
                 onSuccess={data.onSuccess}
               />
             </FormDialog>

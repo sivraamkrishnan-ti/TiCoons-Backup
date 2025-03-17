@@ -1,18 +1,15 @@
 import { supabase } from "./supabase";
 
 /**
- * Safely fetch investments for a specific trilovation and investor.
+ * Safely fetch investments for a specific trilovation and user.
  * Returns an array of investments (empty if none found) and any error.
  */
-export async function fetchInvestments(
-  trilovationId: string,
-  investorId: string
-) {
+export async function fetchInvestments(trilovationId: string, userId: string) {
   const { data, error } = await supabase
     .from("investments")
     .select("*")
     .eq("trilovation_id", trilovationId)
-    .eq("investor_id", investorId);
+    .eq("user_id", userId);
 
   // Return empty array if no data, this is a valid case
   return {

@@ -385,37 +385,34 @@ export function MilestoneModal({
   useEffect(() => {
     const initializeAuth = async () => {
       const checkAuthorization = async () => {
-        if (!dbUser) return { canView: false, canCreate: false };
+        if (!dbUser) return { isAuthorized: false, canCreate: false };
 
-        // Check if user is connected to this trilovation using helper
-        const { data: connection } = await fetchTicoonTrilovation(
+        // Check if user is a TiCoon for this trilovation
+        const { data: ticoonTrilovation } = await fetchTicoonTrilovation(
           trilovationId,
           dbUser.id
         );
 
-        // Check if user is an investor in this trilovation
-        const { data: investments, error: investmentError } = await supabase
+        // Check if user is an investor for this trilovation
+        const { data: investments } = await supabase
           .from("investments")
-          .select()
+          .select("*")
           .eq("trilovation_id", trilovationId)
-          .eq("investor_id", dbUser.id)
-          .maybeSingle();
+          .eq("investor_id", dbUser.id);
 
-        if (investmentError) {
-          console.error("Error checking investment status:", investmentError);
-          return { canView: false, canCreate: false };
-        }
+        // User is authorized if they are either a TiCoon or an investor
+        const isAuthorized = Boolean(
+          ticoonTrilovation || (investments && investments.length > 0)
+        );
 
-        // Both ticoons and investors can view/update milestones
-        const canView = Boolean(connection || investments);
-        // Only ticoons can create milestones
-        const canCreate = Boolean(connection);
+        // User can create only if they are a TiCoon
+        const canCreate = Boolean(ticoonTrilovation);
 
-        return { canView, canCreate };
+        return { isAuthorized, canCreate };
       };
 
-      const { canView, canCreate } = await checkAuthorization();
-      setIsAuthorized(canView);
+      const { isAuthorized, canCreate } = await checkAuthorization();
+      setIsAuthorized(isAuthorized);
       setCanCreate(canCreate);
     };
     initializeAuth();
@@ -549,6 +546,7 @@ export function MilestoneModal({
             ? "sm:max-w-[500px]"
             : "sm:max-w-[1200px]"
         }
+        data-testid="milestone-modal-content"
       >
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>

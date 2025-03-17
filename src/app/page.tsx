@@ -477,7 +477,6 @@ export default function Home() {
             targetType: "investor",
             trilovationId: investment.trilovation_id,
             trilovationName: trilovationNode?.data.label,
-            investorId: investment.investor_id,
             userId: investment.investor_id,
             onSuccess: loadData,
           },
@@ -532,7 +531,7 @@ export default function Home() {
     if (user && dbUser && statusFilter !== undefined) {
       loadData();
     }
-  }, [statusFilter]);
+  }, [statusFilter, loadData, user, dbUser]);
 
   // Keep loadDataRef in sync with latest loadData function
   useEffect(() => {

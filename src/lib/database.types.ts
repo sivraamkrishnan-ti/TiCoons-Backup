@@ -288,39 +288,39 @@ export type Database = {
           amount: number;
           created_at: string;
           id: string;
-          investor_id: string;
           trilovation_id: string;
           updated_at: string | null;
+          user_id: string;
         };
         Insert: {
           amount: number;
           created_at?: string;
           id?: string;
-          investor_id: string;
           trilovation_id: string;
           updated_at?: string | null;
+          user_id: string;
         };
         Update: {
           amount?: number;
           created_at?: string;
           id?: string;
-          investor_id?: string;
           trilovation_id?: string;
           updated_at?: string | null;
+          user_id?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: "transfers_investor_id_fkey";
-            columns: ["investor_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "transfers_trilovation_id_fkey";
             columns: ["trilovation_id"];
             isOneToOne: false;
             referencedRelation: "trilovations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
             referencedColumns: ["id"];
           },
         ];
@@ -478,7 +478,7 @@ export type Database = {
         Args: {
           p_trilovation_id: string;
           p_amount: number;
-          p_investor_id: string;
+          p_user_id: string;
         };
         Returns: Json;
       };

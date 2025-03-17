@@ -4,16 +4,16 @@ import { useToast } from "@/lib/toast-context";
 import { handleError } from "@/lib/handle-error";
 
 interface MakeInvestmentProps {
-  investorId: string;
+  userId: string;
   trilovationId: string;
-  investorCapital: number;
+  userCapital: number;
   onSuccess?: () => void;
 }
 
 export function MakeInvestment({
-  investorId,
+  userId,
   trilovationId,
-  investorCapital,
+  userCapital,
   onSuccess,
 }: MakeInvestmentProps) {
   const [amount, setAmount] = useState("");
@@ -26,7 +26,7 @@ export function MakeInvestment({
 
     const investmentAmount = parseFloat(amount);
 
-    if (investmentAmount > investorCapital) {
+    if (investmentAmount > userCapital) {
       showToast({
         title: "Error",
         description: "Investment amount cannot exceed your available capital.",
@@ -40,7 +40,7 @@ export function MakeInvestment({
       const { error: transactionError } = await supabase.rpc(
         "make_investment",
         {
-          p_investor_id: investorId,
+          p_user_id: userId,
           p_trilovation_id: trilovationId,
           p_amount: investmentAmount,
         }
@@ -81,12 +81,12 @@ export function MakeInvestment({
           onChange={(e) => setAmount(e.target.value)}
           required
           min="0"
-          max={investorCapital}
+          max={userCapital}
           step="0.01"
           className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"
         />
         <p className="mt-1 text-sm text-gray-500">
-          Available Capital: ${investorCapital.toLocaleString()}
+          Available Capital: ${userCapital.toLocaleString()}
         </p>
       </div>
 
@@ -96,7 +96,7 @@ export function MakeInvestment({
           isSubmitting ||
           !amount ||
           parseFloat(amount) <= 0 ||
-          parseFloat(amount) > investorCapital
+          parseFloat(amount) > userCapital
         }
         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50"
       >

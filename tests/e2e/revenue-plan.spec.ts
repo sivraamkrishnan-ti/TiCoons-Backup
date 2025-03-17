@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { loginAsTicoon, loginAsInvestor } from "./utils";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { PostgrestError } from "@supabase/postgrest-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -60,8 +61,6 @@ test.describe("Revenue Plan", () => {
       .eq("trilovation_id", trilovation.id);
 
     await baseClient.from("trilovations").delete().eq("id", trilovation.id);
-
-    await baseClient.auth.admin.deleteUser(testUser.id);
   });
 
   test("TiCoon can view and edit revenue plan", async ({ page }) => {
@@ -101,9 +100,11 @@ test.describe("Revenue Plan", () => {
     // Save the plan
     await page.getByTestId("revenue-plan-save-button").click();
 
-    // Verify success message
+    // Verify success message - using a more specific selector to avoid ambiguity
     await expect(
-      page.getByText("Revenue plan updated successfully")
+      page.locator("div.text-sm.opacity-90", {
+        hasText: "Revenue plan updated successfully",
+      })
     ).toBeVisible();
 
     // Close and reopen to verify persistence
@@ -125,16 +126,39 @@ test.describe("Revenue Plan", () => {
     const investor = await loginAsInvestor(page);
 
     // Create an investment for this investor
-    const { error: investmentError } = await baseClient
+    const { data: investment, error: investmentError } = await baseClient
       .from("investments")
       .insert({
         investor_id: investor.id,
         trilovation_id: trilovation.id,
         amount: 1000,
-      } satisfies Database["public"]["Tables"]["investments"]["Insert"]);
+      } satisfies Database["public"]["Tables"]["investments"]["Insert"])
+      .select()
+      .single();
 
     if (investmentError) {
-      throw new Error("Failed to create investment");
+      const errorDetails = {
+        message: investmentError.message,
+        details:
+          investmentError instanceof PostgrestError
+            ? investmentError.details
+            : "unknown",
+        code:
+          investmentError instanceof PostgrestError
+            ? investmentError.code
+            : "unknown",
+        hint:
+          investmentError instanceof PostgrestError
+            ? investmentError.hint
+            : "unknown",
+      };
+      throw new Error(
+        `Failed to create investment:\n${JSON.stringify(errorDetails, null, 2)}`
+      );
+    }
+
+    if (!investment) {
+      throw new Error("Investment was created but no data was returned");
     }
 
     // Navigate to the home page
@@ -163,8 +187,5 @@ test.describe("Revenue Plan", () => {
     const editButton = page.getByTestId("revenue-plan-edit-button");
     await expect(editButton).toBeDisabled();
     await expect(editButton.locator("svg")).toBeVisible();
-
-    // Clean up the investor user
-    await baseClient.auth.admin.deleteUser(investor.id);
   });
 });
