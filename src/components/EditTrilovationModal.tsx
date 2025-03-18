@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { fetchTicoonTrilovation } from "@/lib/supabase-helpers";
 import { Lock } from "lucide-react";
+import { TrilovationContributionsPieChart } from "./TrilovationContributionsPieChart";
 
 interface EditTrilovationModalProps {
   trilovationId: string;
@@ -140,6 +141,10 @@ export function EditTrilovationModal({
             )}
           </DialogTitle>
         </DialogHeader>
+
+        <div className="mb-6">
+          <TrilovationContributionsPieChart trilovationId={trilovationId} />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
