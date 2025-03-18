@@ -215,6 +215,48 @@ export type Database = {
           },
         ];
       };
+      revenue_distributions: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          revenue_entry_id: string;
+          share_percentage: number;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          revenue_entry_id: string;
+          share_percentage: number;
+          user_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          revenue_entry_id?: string;
+          share_percentage?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "revenue_distributions_revenue_entry_id_fkey";
+            columns: ["revenue_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "revenue_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "revenue_distributions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       revenue_entries: {
         Row: {
           amount: number;

@@ -115,7 +115,7 @@ export function TrilovationContributionsPieChart({
               };
             }
             acc[key].value += transfer.amount;
-            acc[key].percent = transfer.amount / totalContributions;
+            acc[key].percent = acc[key].value / totalContributions;
             return acc;
           },
           {} as Record<string, ContributionData>
