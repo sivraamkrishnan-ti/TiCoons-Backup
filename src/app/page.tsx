@@ -497,42 +497,6 @@ export default function Home() {
     }
   }, [user, dbUser, statusFilter]);
 
-  // Add visibility change handler
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && user && dbUser) {
-        // When tab becomes visible, check if our subscriptions still exist
-        const hasAllSubscriptions = Object.values(
-          subscriptionsRef.current
-        ).every((subscription) => subscription !== undefined);
-
-        if (!hasAllSubscriptions) {
-          console.log(
-            "[DEBUG] Subscriptions inactive, reconnecting and reloading data"
-          );
-          // Re-establish subscriptions and reload data
-          setupSubscriptions();
-          loadData();
-        } else {
-          console.log("[DEBUG] Subscriptions active, no reload needed");
-        }
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [user, dbUser, loadData, setupSubscriptions]);
-
-  // Remove the effect that reloads on status filter change
-  // Instead, update the loadData dependency
-  useEffect(() => {
-    if (user && dbUser && statusFilter !== undefined) {
-      loadData();
-    }
-  }, [statusFilter, loadData, user, dbUser]);
-
   // Keep loadDataRef in sync with latest loadData function
   useEffect(() => {
     loadDataRef.current = loadData;
