@@ -15,6 +15,7 @@ type ToastType = {
   title: string;
   description: string;
   variant?: "default" | "destructive";
+  action?: React.ReactNode;
 };
 
 interface ToastContextType {
@@ -31,14 +32,16 @@ export function ToastContextProvider({
   const [toasts, setToasts] = useState<ToastType[]>([]);
 
   const showToast = useCallback(
-    ({ title, description, variant }: Omit<ToastType, "id">) => {
+    ({ title, description, variant, action }: Omit<ToastType, "id">) => {
       const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, title, description, variant }]);
+      setToasts((prev) => [...prev, { id, title, description, variant, action }]);
 
-      // Remove toast after 5 seconds
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((toast) => toast.id !== id));
-      }, 5000);
+      // Remove toast after 5 seconds - only if there's no action
+      if (!action) {
+        setTimeout(() => {
+          setToasts((prev) => prev.filter((toast) => toast.id !== id));
+        }, 5000);
+      }
     },
     []
   );
@@ -47,13 +50,14 @@ export function ToastContextProvider({
     <ToastContext.Provider value={{ showToast }}>
       <ToastProvider>
         {children}
-        {toasts.map(({ id, title, description, variant }) => (
+        {toasts.map(({ id, title, description, variant, action }) => (
           <Toast key={id} variant={variant}>
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
                 <ToastDescription>{description}</ToastDescription>
               )}
+              {action && <div className="mt-2">{action}</div>}
             </div>
             <ToastClose />
           </Toast>

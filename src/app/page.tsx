@@ -90,112 +90,6 @@ export default function Home() {
     subscriptionsExist: !!subscriptionsRef.current.users,
   });
 
-  // Extract subscription setup to a separate function
-  const setupSubscriptions = useCallback(() => {
-    if (subscriptionsRef.current.users) {
-      console.log("[DEBUG] Cleaning up existing subscriptions before setup");
-      Object.values(subscriptionsRef.current).forEach((subscription) => {
-        subscription?.unsubscribe();
-      });
-      subscriptionsRef.current = {};
-    }
-
-    console.log("[DEBUG] Setting up real-time subscriptions...");
-
-    const handleDataChange = (payload: {
-      new: Record<string, unknown>;
-      old: Record<string, unknown>;
-      eventType: "INSERT" | "UPDATE" | "DELETE";
-    }) => {
-      console.log("[DEBUG] Database changed:", payload);
-      // Only reload if the data change affects our view
-      if (
-        payload.eventType === "UPDATE" &&
-        JSON.stringify(payload.new) === JSON.stringify(payload.old)
-      ) {
-        console.log("[DEBUG] Update with no changes, skipping reload");
-        return;
-      }
-      // Reset the lastLoadTime for subscription events to bypass throttling
-      lastLoadTimeRef.current = 0;
-      loadDataRef.current?.();
-    };
-
-    // Subscribe to all relevant tables
-    const usersChannel = supabase.channel("users-changes");
-    const trilovationsChannel = supabase.channel("trilovations-changes");
-    const ticoonTrilovationsChannel = supabase.channel(
-      "ticoon-trilovations-changes"
-    );
-    const investmentsChannel = supabase.channel("investments-changes");
-
-    // Set up listeners before subscribing
-    usersChannel.on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "users" },
-      handleDataChange
-    );
-
-    trilovationsChannel.on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "trilovations" },
-      handleDataChange
-    );
-
-    ticoonTrilovationsChannel.on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "ticoon_trilovations" },
-      handleDataChange
-    );
-
-    investmentsChannel.on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "investments" },
-      handleDataChange
-    );
-
-    // Subscribe to all channels
-    Promise.all([
-      usersChannel.subscribe(),
-      trilovationsChannel.subscribe(),
-      ticoonTrilovationsChannel.subscribe(),
-      investmentsChannel.subscribe(),
-    ])
-      .then(() => {
-        console.log("[DEBUG] All channels subscribed successfully");
-      })
-      .catch((error) => {
-        console.error("[DEBUG] Error subscribing to channels:", error);
-        // If subscription fails, we'll try again on next visibility change
-      });
-
-    // Store references
-    subscriptionsRef.current = {
-      users: usersChannel,
-      trilovations: trilovationsChannel,
-      ticoonTrilovations: ticoonTrilovationsChannel,
-      investments: investmentsChannel,
-    };
-
-    return () => {
-      console.log("[DEBUG] Cleanup running:", {
-        isHidden: document.hidden,
-        visibilityState: document.visibilityState,
-        pathname: window.location.pathname,
-        hasSubscriptions: !!subscriptionsRef.current.users,
-      });
-
-      // Only cleanup when truly navigating away
-      if (window.location.pathname !== "/") {
-        console.log("[DEBUG] Navigating away, cleaning up subscriptions");
-        Object.values(subscriptionsRef.current).forEach((subscription) => {
-          subscription?.unsubscribe();
-        });
-        subscriptionsRef.current = {};
-      }
-    };
-  }, []);
-
   const calculateRunway = async (trilovationId: string) => {
     const { data } = await supabase.rpc("calculate_runway_weekdays", {
       trilovation_id: trilovationId,
@@ -502,6 +396,107 @@ export default function Home() {
     loadDataRef.current = loadData;
   }, [loadData]);
 
+  // Extract subscription setup to a separate function
+  const setupSubscriptions = useCallback(() => {
+    if (subscriptionsRef.current.users) {
+      Object.values(subscriptionsRef.current).forEach((subscription) => {
+        subscription?.unsubscribe();
+      });
+      subscriptionsRef.current = {};
+    }
+
+    const handleDataChange = (payload: {
+      new: Record<string, unknown>;
+      old: Record<string, unknown>;
+      eventType: "INSERT" | "UPDATE" | "DELETE";
+      table: string;
+    }) => {
+      // Skip if no changes between old and new
+      if (
+        payload.eventType === "UPDATE" &&
+        JSON.stringify(payload.new) === JSON.stringify(payload.old)
+      ) {
+        return;
+      }
+      
+      // Show a toast with a reload button
+      showToast({
+        title: "Data Updated",
+        description: "The data has changed. Click reload to see the latest updates.",
+        variant: "default",
+        action: (
+          <button
+            onClick={() => loadData()}
+            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm font-medium"
+          >
+            Reload
+          </button>
+        )
+      });
+    };
+
+    // Subscribe to all relevant tables
+    const usersChannel = supabase.channel("users-changes");
+    const trilovationsChannel = supabase.channel("trilovations-changes");
+    const ticoonTrilovationsChannel = supabase.channel(
+      "ticoon-trilovations-changes"
+    );
+    const investmentsChannel = supabase.channel("investments-changes");
+
+    // Set up listeners before subscribing
+    usersChannel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "users" },
+      (payload) => handleDataChange({...payload, table: "users"})
+    );
+
+    trilovationsChannel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "trilovations" },
+      (payload) => handleDataChange({...payload, table: "trilovations"})
+    );
+
+    ticoonTrilovationsChannel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "ticoon_trilovations" },
+      (payload) => handleDataChange({...payload, table: "ticoon_trilovations"})
+    );
+
+    investmentsChannel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "investments" },
+      (payload) => handleDataChange({...payload, table: "investments"})
+    );
+
+    // Subscribe to all channels
+    Promise.all([
+      usersChannel.subscribe(),
+      trilovationsChannel.subscribe(),
+      ticoonTrilovationsChannel.subscribe(),
+      investmentsChannel.subscribe(),
+    ]).catch((error) => {
+      console.error("Error subscribing to channels:", error);
+    });
+
+    // Store references
+    subscriptionsRef.current = {
+      users: usersChannel,
+      trilovations: trilovationsChannel,
+      ticoonTrilovations: ticoonTrilovationsChannel,
+      investments: investmentsChannel,
+    };
+
+    return () => {
+      // Only cleanup when truly navigating away
+      if (window.location.pathname !== "/") {
+        Object.values(subscriptionsRef.current).forEach((subscription) => {
+          subscription?.unsubscribe();
+        });
+        subscriptionsRef.current = {};
+      }
+    };
+  }, [showToast, loadData]);
+
   // One-time data load when auth is ready
   useEffect(() => {
     if (
@@ -512,7 +507,6 @@ export default function Home() {
       dbUser
     ) {
       hasLoadedRef.current = true;
-      console.log("[DEBUG] Initial data load");
       loadData();
       // Set up subscriptions after initial load
       setupSubscriptions();
@@ -522,7 +516,6 @@ export default function Home() {
   // Add cleanup for subscriptions
   useEffect(() => {
     return () => {
-      console.log("[DEBUG] Component unmounting, cleaning up subscriptions");
       Object.values(subscriptionsRef.current).forEach((subscription) => {
         subscription?.unsubscribe();
       });
