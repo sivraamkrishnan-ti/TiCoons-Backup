@@ -458,23 +458,27 @@ describe("Process Daily Costs", () => {
   });
 
   it("should maintain state consistency over multiple days", async () => {
-    // Reset state for this multi-day test
+    // Reset state for this multi-day test - clean all possible transfers
     await supabase
       .from("transfers")
       .delete()
       .eq("trilovation_id", trilovationId);
-    await supabase
-      .from("cost_records")
-      .delete()
-      .eq("trilovation_id", trilovationId);
-    await supabase
-      .from("trilovations")
-      .update({ current_funds: 250 })
-      .eq("id", trilovationId);
+
+    // Make sure to reset users' capital
     await supabase
       .from("users")
       .update({ capital: 1000 })
       .in("id", [ticoon1Id, ticoon2Id]);
+
+    await supabase
+      .from("cost_records")
+      .delete()
+      .eq("trilovation_id", trilovationId);
+
+    await supabase
+      .from("trilovations")
+      .update({ current_funds: 250 })
+      .eq("id", trilovationId);
 
     const dates = ["2024-03-26", "2024-03-27", "2024-03-28"];
     const dailyCost = 100;
@@ -539,23 +543,21 @@ describe("Process Daily Costs", () => {
     const { data: transfers } = await supabase
       .from("transfers")
       .select()
-      .eq("trilovation_id", trilovationId)
-      .order("created_at");
+      .eq("trilovation_id", trilovationId);
 
     expect(transfers).toHaveLength(2); // One transfer per TiCoon for the shortfall
 
-    // Sort transfers by user_id to match with specific TiCoons
-    const sortedTransfers = transfers!.sort((a, b) =>
-      a.user_id.localeCompare(b.user_id)
-    );
+    // Match transfers directly to TiCoons by ID, don't rely on sorting order
+    const ticoon1Transfer = transfers!.find((t) => t.user_id === ticoon1Id);
+    const ticoon2Transfer = transfers!.find((t) => t.user_id === ticoon2Id);
 
     // Verify first TiCoon's transfer
-    expect(sortedTransfers[0].user_id).toBe(ticoon1Id);
-    expect(sortedTransfers[0].amount).toBe(25);
+    expect(ticoon1Transfer).not.toBeUndefined();
+    expect(ticoon1Transfer!.amount).toBe(25);
 
     // Verify second TiCoon's transfer
-    expect(sortedTransfers[1].user_id).toBe(ticoon2Id);
-    expect(sortedTransfers[1].amount).toBe(25);
+    expect(ticoon2Transfer).not.toBeUndefined();
+    expect(ticoon2Transfer!.amount).toBe(25);
   });
 
   it("should handle exact boundary condition", async () => {
@@ -832,17 +834,17 @@ describe("Process Daily Costs", () => {
 
       expect(transfers).toHaveLength(2); // One transfer per TiCoon
 
-      // Sort transfers by user_id to match with specific TiCoons
-      const sortedTransfers = transfers!.sort((a, b) =>
-        a.user_id.localeCompare(b.user_id)
-      );
+      // Match transfers directly to TiCoons by ID
+      const ticoon1Transfer = transfers!.find((t) => t.user_id === ticoon1Id);
+      const ticoon2Transfer = transfers!.find((t) => t.user_id === ticoon2Id);
 
       // Verify first TiCoon's transfer
-      expect(sortedTransfers[0].user_id).toBe(ticoon1Id);
-      expect(sortedTransfers[0].amount).toBe(50);
+      expect(ticoon1Transfer).not.toBeUndefined();
+      expect(ticoon1Transfer!.amount).toBe(50);
+
       // Verify second TiCoon's transfer
-      expect(sortedTransfers[1].user_id).toBe(ticoon2Id);
-      expect(sortedTransfers[1].amount).toBe(50);
+      expect(ticoon2Transfer).not.toBeUndefined();
+      expect(ticoon2Transfer!.amount).toBe(50);
     } finally {
       // Clean up the test data
       await supabase

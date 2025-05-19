@@ -418,11 +418,12 @@ export default function Home() {
       ) {
         return;
       }
-      
+
       // Show a toast with a reload button
       showToast({
         title: "Data Updated",
-        description: "The data has changed. Click reload to see the latest updates.",
+        description:
+          "The data has changed. Click reload to see the latest updates.",
         variant: "default",
         action: (
           <button
@@ -431,7 +432,7 @@ export default function Home() {
           >
             Reload
           </button>
-        )
+        ),
       });
     };
 
@@ -447,25 +448,26 @@ export default function Home() {
     usersChannel.on(
       "postgres_changes",
       { event: "*", schema: "public", table: "users" },
-      (payload) => handleDataChange({...payload, table: "users"})
+      (payload) => handleDataChange({ ...payload, table: "users" })
     );
 
     trilovationsChannel.on(
       "postgres_changes",
       { event: "*", schema: "public", table: "trilovations" },
-      (payload) => handleDataChange({...payload, table: "trilovations"})
+      (payload) => handleDataChange({ ...payload, table: "trilovations" })
     );
 
     ticoonTrilovationsChannel.on(
       "postgres_changes",
       { event: "*", schema: "public", table: "ticoon_trilovations" },
-      (payload) => handleDataChange({...payload, table: "ticoon_trilovations"})
+      (payload) =>
+        handleDataChange({ ...payload, table: "ticoon_trilovations" })
     );
 
     investmentsChannel.on(
       "postgres_changes",
       { event: "*", schema: "public", table: "investments" },
-      (payload) => handleDataChange({...payload, table: "investments"})
+      (payload) => handleDataChange({ ...payload, table: "investments" })
     );
 
     // Subscribe to all channels

@@ -64,6 +64,181 @@ interface EditMilestoneFormProps {
   onCancel: () => void;
 }
 
+interface MilestoneRowProps {
+  milestone: Milestone;
+  isAuthorized: boolean;
+  updatingId: string | null;
+  onComplete: (id: string) => Promise<void>;
+  onReopen: (id: string) => Promise<void>;
+  onEdit: (milestone: Milestone) => void;
+}
+
+function MilestoneRow({
+  milestone,
+  isAuthorized,
+  updatingId,
+  onComplete,
+  onReopen,
+  onEdit,
+}: MilestoneRowProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  const handleRowClick = (e: React.MouseEvent) => {
+    // Only toggle expansion if clicking directly on the row or cell, not on buttons
+    if (
+      e.target instanceof HTMLTableRowElement ||
+      e.target instanceof HTMLTableCellElement ||
+      (e.target instanceof HTMLElement &&
+        (e.target.parentElement instanceof HTMLTableCellElement ||
+          e.target.parentElement instanceof HTMLTableRowElement))
+    ) {
+      setExpanded(!expanded);
+      // Don't stop propagation here to allow DialogContent to handle double-clicks
+    }
+  };
+
+  return (
+    <TableRow
+      key={milestone.id}
+      onClick={handleRowClick}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+      }}
+      className="cursor-pointer hover:bg-gray-50"
+      data-testid="milestone-row"
+    >
+      <TableCell className="font-medium">{milestone.title}</TableCell>
+      <TableCell>{milestone.beneficiary}</TableCell>
+      <TableCell
+        className={expanded ? "max-w-md" : "max-w-md truncate"}
+        title={milestone.benefit}
+        data-testid="milestone-benefit-cell"
+      >
+        {milestone.benefit}
+      </TableCell>
+      <TableCell>
+        {format(new Date(milestone.due_date), "MMM d, yyyy")}
+      </TableCell>
+      <TableCell>
+        <span
+          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            milestone.completed
+              ? "bg-green-100 text-green-800"
+              : "bg-yellow-100 text-yellow-800"
+          }`}
+        >
+          {milestone.completed ? (
+            <>
+              <Check className="h-3 w-3 mr-1" />
+              Completed
+            </>
+          ) : (
+            <>
+              <Clock className="h-3 w-3 mr-1" />
+              Pending
+            </>
+          )}
+        </span>
+      </TableCell>
+      <TableCell className="text-right">
+        {updatingId === milestone.id ? (
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900 mx-auto" />
+        ) : (
+          <div className="flex items-center justify-end gap-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!isAuthorized) return;
+                        onEdit(milestone);
+                      }}
+                      data-testid="milestone-edit-button"
+                      disabled={!isAuthorized}
+                      className={`bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800 ${
+                        !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                      }`}
+                    >
+                      {isAuthorized ? "Edit" : <Lock className="h-4 w-4" />}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {!isAuthorized && (
+                  <TooltipContent>
+                    <p>
+                      You are not authorized to edit milestones for this
+                      trilovation
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    {!milestone.completed ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isAuthorized) return;
+                          onComplete(milestone.id);
+                        }}
+                        data-testid="milestone-complete-button"
+                        disabled={!isAuthorized}
+                        className={`bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:text-green-800 ${
+                          !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                        }`}
+                      >
+                        {isAuthorized ? (
+                          "Complete"
+                        ) : (
+                          <Lock className="h-4 w-4" />
+                        )}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isAuthorized) return;
+                          onReopen(milestone.id);
+                        }}
+                        data-testid="milestone-reopen-button"
+                        disabled={!isAuthorized}
+                        className={`bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800 ${
+                          !isAuthorized ? "cursor-not-allowed opacity-50" : ""
+                        }`}
+                      >
+                        {isAuthorized ? "Reopen" : <Lock className="h-4 w-4" />}
+                      </Button>
+                    )}
+                  </span>
+                </TooltipTrigger>
+                {!isAuthorized && (
+                  <TooltipContent>
+                    <p>
+                      You are not authorized to manage milestones for this
+                      trilovation
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 function AddMilestoneForm({
   trilovationId,
   onSuccess,
@@ -515,6 +690,24 @@ export function MilestoneModal({
     // Don't call onSuccess here as it might close the modal
   };
 
+  useEffect(() => {
+    const handleDoubleClick = (e: MouseEvent) => {
+      if (open) {
+        e.stopPropagation();
+      }
+    };
+
+    // Add global event listener when modal is open
+    if (open) {
+      document.addEventListener("dblclick", handleDoubleClick, true);
+    }
+
+    // Cleanup
+    return () => {
+      document.removeEventListener("dblclick", handleDoubleClick, true);
+    };
+  }, [open]);
+
   return (
     <Dialog
       open={open}
@@ -532,7 +725,8 @@ export function MilestoneModal({
     >
       <DialogTrigger
         asChild
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           setOpen(true);
           setLoading(true);
           fetchMilestones();
@@ -547,6 +741,34 @@ export function MilestoneModal({
             : "sm:max-w-[1200px]"
         }
         data-testid="milestone-modal-content"
+        onPointerDownCapture={(e) => {
+          if (e.currentTarget === e.target) {
+            e.stopPropagation();
+          }
+        }}
+        onPointerUpCapture={(e) => {
+          if (e.currentTarget === e.target) {
+            e.stopPropagation();
+          }
+        }}
+        onClickCapture={(e) => {
+          if (e.currentTarget === e.target) {
+            e.stopPropagation();
+          }
+        }}
+        onMouseDownCapture={(e) => {
+          if (e.currentTarget === e.target) {
+            e.stopPropagation();
+          }
+        }}
+        onMouseUpCapture={(e) => {
+          if (e.currentTarget === e.target) {
+            e.stopPropagation();
+          }
+        }}
+        onDoubleClickCapture={(e) => {
+          e.stopPropagation();
+        }}
       >
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>
@@ -641,155 +863,15 @@ export function MilestoneModal({
                 </TableHeader>
                 <TableBody>
                   {milestones.map((milestone) => (
-                    <TableRow key={milestone.id}>
-                      <TableCell className="font-medium">
-                        {milestone.title}
-                      </TableCell>
-                      <TableCell>{milestone.beneficiary}</TableCell>
-                      <TableCell
-                        className="max-w-md truncate"
-                        title={milestone.benefit}
-                      >
-                        {milestone.benefit}
-                      </TableCell>
-                      <TableCell>
-                        {format(new Date(milestone.due_date), "MMM d, yyyy")}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            milestone.completed
-                              ? "bg-green-100 text-green-800"
-                              : "bg-yellow-100 text-yellow-800"
-                          }`}
-                        >
-                          {milestone.completed ? (
-                            <>
-                              <Check className="h-3 w-3 mr-1" />
-                              Completed
-                            </>
-                          ) : (
-                            <>
-                              <Clock className="h-3 w-3 mr-1" />
-                              Pending
-                            </>
-                          )}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {updatingId === milestone.id ? (
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900 mx-auto" />
-                        ) : (
-                          <div className="flex items-center justify-end gap-2">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        if (!isAuthorized) return;
-                                        setEditingMilestone(milestone);
-                                      }}
-                                      disabled={!isAuthorized}
-                                      className={`bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800 ${
-                                        !isAuthorized
-                                          ? "cursor-not-allowed opacity-50"
-                                          : ""
-                                      }`}
-                                    >
-                                      {isAuthorized ? (
-                                        "Edit"
-                                      ) : (
-                                        <Lock className="h-4 w-4" />
-                                      )}
-                                    </Button>
-                                  </span>
-                                </TooltipTrigger>
-                                {!isAuthorized && (
-                                  <TooltipContent>
-                                    <p>
-                                      You are not authorized to edit milestones
-                                      for this trilovation
-                                    </p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            </TooltipProvider>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span>
-                                    {!milestone.completed ? (
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={async (e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          if (!isAuthorized) return;
-                                          await handleMarkComplete(
-                                            milestone.id
-                                          );
-                                          e.stopPropagation();
-                                        }}
-                                        disabled={!isAuthorized}
-                                        className={`bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:text-green-800 ${
-                                          !isAuthorized
-                                            ? "cursor-not-allowed opacity-50"
-                                            : ""
-                                        }`}
-                                      >
-                                        {isAuthorized ? (
-                                          "Complete"
-                                        ) : (
-                                          <Lock className="h-4 w-4" />
-                                        )}
-                                      </Button>
-                                    ) : (
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={async (e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          if (!isAuthorized) return;
-                                          await handleReopen(milestone.id);
-                                          e.stopPropagation();
-                                        }}
-                                        disabled={!isAuthorized}
-                                        className={`bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800 ${
-                                          !isAuthorized
-                                            ? "cursor-not-allowed opacity-50"
-                                            : ""
-                                        }`}
-                                      >
-                                        {isAuthorized ? (
-                                          "Reopen"
-                                        ) : (
-                                          <Lock className="h-4 w-4" />
-                                        )}
-                                      </Button>
-                                    )}
-                                  </span>
-                                </TooltipTrigger>
-                                {!isAuthorized && (
-                                  <TooltipContent>
-                                    <p>
-                                      You are not authorized to manage
-                                      milestones for this trilovation
-                                    </p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                    <MilestoneRow
+                      key={milestone.id}
+                      milestone={milestone}
+                      isAuthorized={isAuthorized}
+                      updatingId={updatingId}
+                      onComplete={handleMarkComplete}
+                      onReopen={handleReopen}
+                      onEdit={setEditingMilestone}
+                    />
                   ))}
                 </TableBody>
               </Table>

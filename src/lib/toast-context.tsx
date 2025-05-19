@@ -34,7 +34,10 @@ export function ToastContextProvider({
   const showToast = useCallback(
     ({ title, description, variant, action }: Omit<ToastType, "id">) => {
       const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, title, description, variant, action }]);
+      setToasts((prev) => [
+        ...prev,
+        { id, title, description, variant, action },
+      ]);
 
       // Remove toast after 5 seconds - only if there's no action
       if (!action) {
