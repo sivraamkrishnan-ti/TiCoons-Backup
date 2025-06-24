@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+coverage/
+*.lcov
+.nyc_output/
 
 # next.js
 /.next/
@@ -44,3 +47,5 @@ next-env.d.ts
 # playwright
 test-results/
 playwright-report/
+
+.env

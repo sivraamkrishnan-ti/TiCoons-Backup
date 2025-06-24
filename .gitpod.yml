@@ -38,6 +38,7 @@ vscode:
     - github.copilot-chat
     - ms-playwright.playwright
     - denoland.vscode-deno
+    - ryanluker.vscode-coverage-gutters
 
 ports:
   - port: 3000
