@@ -30,9 +30,9 @@ export function KeepAlive({ children, id }: KeepAliveProps) {
 
     // Store the wrapper in cache when mounting or updating
     return () => {
-      const currentWrapper = wrapperRef.current;
-      if (currentWrapper && currentWrapper.children.length > 0) {
-        cache.set(id, currentWrapper.cloneNode(true) as HTMLDivElement);
+      // Use the captured wrapper value from the beginning of the effect
+      if (wrapper && wrapper.children.length > 0) {
+        cache.set(id, wrapper.cloneNode(true) as HTMLDivElement);
       }
     };
   }, [id]);

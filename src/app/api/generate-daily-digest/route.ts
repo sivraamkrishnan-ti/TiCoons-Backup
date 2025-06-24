@@ -4,15 +4,26 @@ import {
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime";
 import { getTrilovationsInTrouble } from "@/lib/business-metrics/trilovations-in-trouble";
+import { getTrilovationsShuttingDown } from "@/lib/business-metrics/trilovations-shutting-down";
+import { getNewTrilovationsEstablished } from "@/lib/business-metrics/new-trilovations-established";
+import { getTrilovationsReactivated } from "@/lib/business-metrics/trilovations-reactivated";
+import { getRevenueGeneration } from "@/lib/business-metrics/revenue-generation";
 import type { BusinessMetricResult } from "@/lib/business-metrics/types";
 
 /**
  * Generate Daily Digest API Endpoint
  * ==================================
  * This API endpoint:
- * 1. Extracts business metrics from the database
+ * 1. Extracts business metrics from the database (focusing on yesterday's events and current status)
  * 2. Formats data into text summaries
  * 3. Uses LLM to create a polished daily digest
+ *
+ * Business Metrics:
+ * - New Trilovations Established: Companies created yesterday
+ * - Trilovations Shutting Down: Companies that closed yesterday
+ * - Trilovations Reactivated: Companies that changed status to ACTIVE yesterday (excluding new ones)
+ * - Revenue Generation: Companies that generated revenue yesterday
+ * - Trilovations in Trouble: Current status of companies with critical runway
  *
  * Usage: POST /api/generate-daily-digest
  * Body: { webhookUrl?: string }
@@ -106,13 +117,15 @@ export async function POST(request: NextRequest) {
 
     console.log("Webhook URL provided:", webhookUrl ? "Yes" : "No");
 
-    // Step 1: Extract business metrics (currently just one metric)
+    // Step 1: Extract business metrics
     console.log("Extracting business metrics...");
     const businessMetrics = await Promise.all([
       getTrilovationsInTrouble(),
+      getTrilovationsShuttingDown(),
+      getNewTrilovationsEstablished(),
+      getTrilovationsReactivated(),
+      getRevenueGeneration(),
       // Future metrics would be added here as parallel promises:
-      // getNewTrilovationsToday(),
-      // getRevenueMetrics(),
       // getInvestmentMetrics(),
     ]);
 
