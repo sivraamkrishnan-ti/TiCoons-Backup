@@ -40,7 +40,7 @@ export function MakeInvestment({
       const { error: transactionError } = await supabase.rpc(
         "make_investment",
         {
-          p_user_id: userId,
+          p_investor_id: userId,
           p_trilovation_id: trilovationId,
           p_amount: investmentAmount,
         }
