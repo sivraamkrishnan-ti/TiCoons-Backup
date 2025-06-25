@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { loginAsTicoon } from "./utils";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -8,10 +10,31 @@ if (!supabaseUrl || !supabaseServiceKey) {
   throw new Error("Missing Supabase environment variables");
 }
 
-test.describe("Trilovation Management", () => {
-  test("requires name to create trilovation", async ({ page }) => {
-    await loginAsTicoon(page);
+const baseClient = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
+test.describe("Trilovation Management", () => {
+  let testUser: Awaited<ReturnType<typeof loginAsTicoon>>;
+
+  test.beforeEach(async ({ page }) => {
+    // Create a test user
+    testUser = await loginAsTicoon(page);
+
+    // Clean up any existing test trilovations to ensure clean state
+    await baseClient
+      .from("trilovations")
+      .delete()
+      .ilike("name", "%Test Trilovation%");
+  });
+
+  test.afterEach(async () => {
+    // Clean up any trilovations created during the test
+    await baseClient
+      .from("trilovations")
+      .delete()
+      .ilike("name", "%Test Trilovation%");
+  });
+
+  test("requires name to create trilovation", async ({ page }) => {
     // Click the add button
     await page.getByTestId("floating-action-button").click();
 
@@ -21,8 +44,6 @@ test.describe("Trilovation Management", () => {
   });
 
   test("can cancel trilovation creation", async ({ page }) => {
-    await loginAsTicoon(page);
-
     // Click the add button
     await page.getByTestId("floating-action-button").click();
 

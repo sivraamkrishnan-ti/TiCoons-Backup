@@ -1,5 +1,6 @@
 import type { BusinessMetricResult } from "./types";
 import { getYesterdayEstablishedTrilovations } from "@/lib/data-access/trilovations";
+import { formatTimeUTC } from "@/lib/utils";
 
 // Define types for this business metric
 export interface NewTrilovationEstablished {
@@ -38,10 +39,7 @@ export async function getNewTrilovationsEstablished(): Promise<BusinessMetricRes
     const activeList = activeTrilovations
       .map((t) => {
         const createdTime = t.created_at
-          ? new Date(t.created_at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+          ? formatTimeUTC(t.created_at)
           : "Unknown";
         return `• ${t.name}: $${t.current_funds.toLocaleString()} initial funds, $${t.daily_cost}/day (Created: ${createdTime})`;
       })

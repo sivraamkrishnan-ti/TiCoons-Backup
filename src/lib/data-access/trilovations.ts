@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { getYesterdayRangeUTC } from "@/lib/utils";
 
 // Lazy initialization of Supabase client
 let supabaseClient: ReturnType<typeof createClient<Database>> | null = null;
@@ -105,6 +106,35 @@ type ReactivatedTrilovation = {
   reactivated_at: string;
 };
 
+type CompletedMilestone = {
+  id: string;
+  title: string;
+  beneficiary: string;
+  benefit: string;
+  due_date: string;
+  completed_at: string;
+  trilovation_id: string;
+  trilovation_name: string;
+  trilovation_status: Database["public"]["Enums"]["trilovation_status"];
+};
+
+type MemberJoined = {
+  id: string;
+  ticoon_id: string;
+  ticoon_name: string;
+  trilovation_id: string;
+  trilovation_name: string;
+  joined_at: string;
+};
+
+type MemberLeft = {
+  id: string;
+  ticoon_id: string;
+  ticoon_name: string;
+  trilovation_id: string;
+  trilovation_name: string;
+  left_at: string;
+};
 // Data access functions that return clean data and handle errors internally
 export async function getActiveTrilovations(): Promise<ActiveTrilovation[]> {
   const supabase = getSupabaseClient();
@@ -144,15 +174,9 @@ export async function calculateTrilovationRunway(
 export async function getYesterdayEstablishedTrilovations(): Promise<
   NewTrilovation[]
 > {
-  // Calculate yesterday's date range (start and end of yesterday)
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const startOfYesterday = new Date(yesterday);
-  startOfYesterday.setHours(0, 0, 0, 0);
-
-  const endOfYesterday = new Date(yesterday);
-  endOfYesterday.setHours(23, 59, 59, 999);
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
 
   // Get trilovations created yesterday
   const supabase = getSupabaseClient();
@@ -175,15 +199,9 @@ export async function getYesterdayEstablishedTrilovations(): Promise<
 export async function getYesterdayClosedTrilovations(): Promise<
   ClosedTrilovation[]
 > {
-  // Calculate yesterday's date range (start and end of yesterday)
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const startOfYesterday = new Date(yesterday);
-  startOfYesterday.setHours(0, 0, 0, 0);
-
-  const endOfYesterday = new Date(yesterday);
-  endOfYesterday.setHours(23, 59, 59, 999);
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
 
   try {
     const supabase = getSupabaseClient();
@@ -248,15 +266,9 @@ export async function getYesterdayClosedTrilovations(): Promise<
 export async function getYesterdayRevenueGeneratingTrilovations(): Promise<
   RevenueGeneratingTrilovation[]
 > {
-  // Calculate yesterday's date range (start and end of yesterday)
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const startOfYesterday = new Date(yesterday);
-  startOfYesterday.setHours(0, 0, 0, 0);
-
-  const endOfYesterday = new Date(yesterday);
-  endOfYesterday.setHours(23, 59, 59, 999);
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
 
   try {
     const supabase = getSupabaseClient();
@@ -348,15 +360,9 @@ export async function getYesterdayRevenueGeneratingTrilovations(): Promise<
 export async function getYesterdayReactivatedTrilovations(): Promise<
   ReactivatedTrilovation[]
 > {
-  // Calculate yesterday's date range (start and end of yesterday)
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const startOfYesterday = new Date(yesterday);
-  startOfYesterday.setHours(0, 0, 0, 0);
-
-  const endOfYesterday = new Date(yesterday);
-  endOfYesterday.setHours(23, 59, 59, 999);
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
 
   try {
     const supabase = getSupabaseClient();
@@ -457,6 +463,247 @@ export async function getYesterdayReactivatedTrilovations(): Promise<
   } catch (error) {
     throw new Error(
       `Failed to fetch yesterday's reactivated trilovations: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+  }
+}
+
+export async function getYesterdayCompletedMilestones(): Promise<
+  CompletedMilestone[]
+> {
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
+
+  try {
+    const supabase = getSupabaseClient();
+
+    // Get milestones that were completed yesterday (updated_at within yesterday's range)
+    // and are currently marked as completed, only from ACTIVE trilovations
+    const { data: milestones, error: milestoneError } = await supabase
+      .from("milestones")
+      .select(
+        `
+        id,
+        title,
+        beneficiary,
+        benefit,
+        due_date,
+        updated_at,
+        trilovation_id,
+        trilovations!inner (
+          id,
+          name,
+          status
+        )
+      `
+      )
+      .eq("completed", true)
+      .eq("trilovations.status", "ACTIVE")
+      .gte("updated_at", startOfYesterday.toISOString())
+      .lte("updated_at", endOfYesterday.toISOString())
+      .order("updated_at", { ascending: false });
+
+    if (milestoneError) {
+      throw new Error(
+        `Failed to fetch yesterday's completed milestones: ${milestoneError.message}`
+      );
+    }
+
+    if (!milestones || milestones.length === 0) {
+      return [];
+    }
+
+    // Transform the data to match our clean type
+    const result: CompletedMilestone[] = milestones.map((milestone) => ({
+      id: milestone.id,
+      title: milestone.title,
+      beneficiary: milestone.beneficiary,
+      benefit: milestone.benefit,
+      due_date: milestone.due_date,
+      completed_at: milestone.updated_at,
+      trilovation_id: milestone.trilovation_id,
+      trilovation_name: milestone.trilovations.name,
+      trilovation_status: milestone.trilovations.status,
+    }));
+
+    return result;
+  } catch (error) {
+    throw new Error(
+      `Failed to fetch yesterday's completed milestones: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+  }
+}
+
+export async function getYesterdayNewMembers(): Promise<MemberJoined[]> {
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
+
+  try {
+    const supabase = getSupabaseClient();
+
+    // Get INSERT operations on ticoon_trilovations from yesterday using audit logs
+    const { data: auditData, error: auditError } = await supabase
+      .from("audit_logs")
+      .select("record_id, new_data, changed_at")
+      .eq("table_name", "ticoon_trilovations")
+      .eq("operation", "INSERT")
+      .gte("changed_at", startOfYesterday.toISOString())
+      .lte("changed_at", endOfYesterday.toISOString());
+
+    if (auditError) {
+      throw new Error(`Failed to fetch audit logs: ${auditError.message}`);
+    }
+
+    if (!auditData || auditData.length === 0) {
+      return [];
+    }
+
+    // Extract member IDs and trilovation IDs from audit data
+    const memberData: Array<{
+      id: string;
+      ticoonId: string;
+      trilovationId: string;
+      joinedAt: string;
+    }> = [];
+
+    auditData.forEach((log) => {
+      const newData = log.new_data as Record<string, unknown>;
+      if (newData?.ticoon_id && newData?.trilovation_id) {
+        memberData.push({
+          id: log.record_id,
+          ticoonId: newData.ticoon_id as string,
+          trilovationId: newData.trilovation_id as string,
+          joinedAt: log.changed_at,
+        });
+      }
+    });
+
+    if (memberData.length === 0) {
+      return [];
+    }
+
+    // Get user and trilovation details
+    const ticoonIds = [...new Set(memberData.map((m) => m.ticoonId))];
+    const trilovationIds = [...new Set(memberData.map((m) => m.trilovationId))];
+
+    const [{ data: users }, { data: trilovations }] = await Promise.all([
+      supabase.from("users").select("id, full_name").in("id", ticoonIds),
+      supabase.from("trilovations").select("id, name").in("id", trilovationIds),
+    ]);
+
+    if (!users || !trilovations) {
+      return [];
+    }
+
+    // Combine the data
+    const result: MemberJoined[] = memberData.map((member) => {
+      const user = users.find((u) => u.id === member.ticoonId);
+      const trilovation = trilovations.find(
+        (t) => t.id === member.trilovationId
+      );
+
+      return {
+        id: member.id,
+        ticoon_id: member.ticoonId,
+        ticoon_name: user?.full_name || "Unknown",
+        trilovation_id: member.trilovationId,
+        trilovation_name: trilovation?.name || "Unknown",
+        joined_at: member.joinedAt,
+      };
+    });
+
+    return result;
+  } catch (error) {
+    throw new Error(
+      `Failed to fetch yesterday's new members: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+  }
+}
+
+export async function getYesterdayMembersLeft(): Promise<MemberLeft[]> {
+  // Calculate yesterday's date range in UTC (eliminates server timezone dependencies)
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
+
+  try {
+    const supabase = getSupabaseClient();
+
+    // Get DELETE operations on ticoon_trilovations from yesterday using audit logs
+    const { data: auditData, error: auditError } = await supabase
+      .from("audit_logs")
+      .select("record_id, old_data, changed_at")
+      .eq("table_name", "ticoon_trilovations")
+      .eq("operation", "DELETE")
+      .gte("changed_at", startOfYesterday.toISOString())
+      .lte("changed_at", endOfYesterday.toISOString());
+
+    if (auditError) {
+      throw new Error(`Failed to fetch audit logs: ${auditError.message}`);
+    }
+
+    if (!auditData || auditData.length === 0) {
+      return [];
+    }
+
+    // Extract member IDs and trilovation IDs from audit data
+    const memberData: Array<{
+      id: string;
+      ticoonId: string;
+      trilovationId: string;
+      leftAt: string;
+    }> = [];
+
+    auditData.forEach((log) => {
+      const oldData = log.old_data as Record<string, unknown>;
+      if (oldData?.ticoon_id && oldData?.trilovation_id) {
+        memberData.push({
+          id: log.record_id,
+          ticoonId: oldData.ticoon_id as string,
+          trilovationId: oldData.trilovation_id as string,
+          leftAt: log.changed_at,
+        });
+      }
+    });
+
+    if (memberData.length === 0) {
+      return [];
+    }
+
+    // Get user and trilovation details
+    const ticoonIds = [...new Set(memberData.map((m) => m.ticoonId))];
+    const trilovationIds = [...new Set(memberData.map((m) => m.trilovationId))];
+
+    const [{ data: users }, { data: trilovations }] = await Promise.all([
+      supabase.from("users").select("id, full_name").in("id", ticoonIds),
+      supabase.from("trilovations").select("id, name").in("id", trilovationIds),
+    ]);
+
+    if (!users || !trilovations) {
+      return [];
+    }
+
+    // Combine the data
+    const result: MemberLeft[] = memberData.map((member) => {
+      const user = users.find((u) => u.id === member.ticoonId);
+      const trilovation = trilovations.find(
+        (t) => t.id === member.trilovationId
+      );
+
+      return {
+        id: member.id,
+        ticoon_id: member.ticoonId,
+        ticoon_name: user?.full_name || "Unknown",
+        trilovation_id: member.trilovationId,
+        trilovation_name: trilovation?.name || "Unknown",
+        left_at: member.leftAt,
+      };
+    });
+
+    return result;
+  } catch (error) {
+    throw new Error(
+      `Failed to fetch yesterday's members who left: ${error instanceof Error ? error.message : "Unknown error"}`
     );
   }
 }

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { getNewTrilovationsEstablished } from "@/lib/business-metrics/new-trilovations-established";
+import { getYesterdayEstablishedTrilovations } from "@/lib/data-access/trilovations";
 
 // Clean type for new trilovations
 type NewTrilovation = {
@@ -15,9 +17,6 @@ type NewTrilovation = {
 vi.mock("@/lib/data-access/trilovations", () => ({
   getYesterdayEstablishedTrilovations: vi.fn(),
 }));
-
-import { getNewTrilovationsEstablished } from "@/lib/business-metrics/new-trilovations-established";
-import { getYesterdayEstablishedTrilovations } from "@/lib/data-access/trilovations";
 
 // Type the mocked functions
 const mockGetYesterdayEstablishedTrilovations = vi.mocked(
@@ -418,7 +417,7 @@ describe("New Trilovations Established Business Metric", () => {
           status: "ACTIVE" as const,
           current_funds: 1000 * (i + 1),
           daily_cost: 50 * (i + 1),
-          created_at: `2024-01-01T${10 + i}:00:00Z`,
+          created_at: `2024-01-01T${String((10 + i) % 24).padStart(2, "0")}:00:00Z`,
         })),
       ...Array(10)
         .fill(null)
@@ -428,7 +427,7 @@ describe("New Trilovations Established Business Metric", () => {
           status: "PAUSED" as const,
           current_funds: 500,
           daily_cost: 25,
-          created_at: `2024-01-01T${12 + i}:00:00Z`,
+          created_at: `2024-01-01T${String((12 + i) % 24).padStart(2, "0")}:00:00Z`,
         })),
       ...Array(8)
         .fill(null)
@@ -438,7 +437,7 @@ describe("New Trilovations Established Business Metric", () => {
           status: "INBACKLOG" as const,
           current_funds: 0,
           daily_cost: 0,
-          created_at: `2024-01-01T${14 + i}:00:00Z`,
+          created_at: `2024-01-01T${String((14 + i) % 24).padStart(2, "0")}:00:00Z`,
         })),
     ];
 

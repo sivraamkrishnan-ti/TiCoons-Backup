@@ -20,9 +20,9 @@ describe("Generate Daily Digest API", () => {
       expect(data.success).toBe(true);
       expect(data.digest).toBeDefined();
       expect(data.metrics).toBeDefined();
-      expect(data.metrics).toHaveLength(5);
+      expect(data.metrics).toHaveLength(8);
 
-      // Check all five metrics are present
+      // Check all eight metrics are present
       const metricNames = data.metrics.map(
         (m: BusinessMetricResult) => m.metric
       );
@@ -31,6 +31,9 @@ describe("Generate Daily Digest API", () => {
       expect(metricNames).toContain("New Trilovations Established");
       expect(metricNames).toContain("Trilovations Reactivated");
       expect(metricNames).toContain("Revenue Generation");
+      expect(metricNames).toContain("Milestone Achievements");
+      expect(metricNames).toContain("New Members Joined");
+      expect(metricNames).toContain("Members Left");
 
       // Verify structure of each metric
       data.metrics.forEach((metric: BusinessMetricResult) => {
@@ -76,9 +79,9 @@ describe("Generate Daily Digest API", () => {
       expect(data.success).toBe(true);
       expect(data.webhookUrl).toBeNull();
       expect(data.metrics).toBeDefined();
-      expect(data.metrics).toHaveLength(5);
+      expect(data.metrics).toHaveLength(8);
 
-      // Check all five metrics are present
+      // Check all eight metrics are present
       const metricNames = data.metrics.map(
         (m: BusinessMetricResult) => m.metric
       );
@@ -87,6 +90,9 @@ describe("Generate Daily Digest API", () => {
       expect(metricNames).toContain("New Trilovations Established");
       expect(metricNames).toContain("Trilovations Reactivated");
       expect(metricNames).toContain("Revenue Generation");
+      expect(metricNames).toContain("Milestone Achievements");
+      expect(metricNames).toContain("New Members Joined");
+      expect(metricNames).toContain("Members Left");
 
       data.metrics.forEach((metric: BusinessMetricResult) => {
         expect(metric).not.toHaveProperty("details");

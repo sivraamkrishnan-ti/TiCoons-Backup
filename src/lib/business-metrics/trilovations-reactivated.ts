@@ -1,5 +1,6 @@
 import type { BusinessMetricResult } from "./types";
 import { getYesterdayReactivatedTrilovations } from "@/lib/data-access/trilovations";
+import { formatTimeUTC } from "@/lib/utils";
 
 // Define types for this business metric
 export interface TrilovationReactivated {
@@ -51,10 +52,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
     if (fromPaused.length > 0) {
       const pausedList = fromPaused
         .map((t) => {
-          const reactivatedTime = new Date(t.reactivated_at).toLocaleTimeString(
-            [],
-            { hour: "2-digit", minute: "2-digit" }
-          );
+          const reactivatedTime = formatTimeUTC(t.reactivated_at);
           return `• ${t.name}: Resumed from pause (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
@@ -69,10 +67,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
     if (fromAbandoned.length > 0) {
       const abandonedList = fromAbandoned
         .map((t) => {
-          const reactivatedTime = new Date(t.reactivated_at).toLocaleTimeString(
-            [],
-            { hour: "2-digit", minute: "2-digit" }
-          );
+          const reactivatedTime = formatTimeUTC(t.reactivated_at);
           return `• ${t.name}: Revived after abandonment (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
@@ -87,10 +82,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
     if (fromSold.length > 0) {
       const soldList = fromSold
         .map((t) => {
-          const reactivatedTime = new Date(t.reactivated_at).toLocaleTimeString(
-            [],
-            { hour: "2-digit", minute: "2-digit" }
-          );
+          const reactivatedTime = formatTimeUTC(t.reactivated_at);
           return `• ${t.name}: Reactivated after sale (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
@@ -105,10 +97,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
     if (fromBacklog.length > 0) {
       const backlogList = fromBacklog
         .map((t) => {
-          const reactivatedTime = new Date(t.reactivated_at).toLocaleTimeString(
-            [],
-            { hour: "2-digit", minute: "2-digit" }
-          );
+          const reactivatedTime = formatTimeUTC(t.reactivated_at);
           return `• ${t.name}: Moved from backlog to active (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { getTrilovationsReactivated } from "@/lib/business-metrics/trilovations-reactivated";
+import { getYesterdayReactivatedTrilovations } from "@/lib/data-access/trilovations";
 
 // Clean type for reactivated trilovations
 type ReactivatedTrilovation = {
@@ -17,9 +19,6 @@ type ReactivatedTrilovation = {
 vi.mock("@/lib/data-access/trilovations", () => ({
   getYesterdayReactivatedTrilovations: vi.fn(),
 }));
-
-import { getTrilovationsReactivated } from "@/lib/business-metrics/trilovations-reactivated";
-import { getYesterdayReactivatedTrilovations } from "@/lib/data-access/trilovations";
 
 // Type the mocked functions
 const mockGetYesterdayReactivatedTrilovations = vi.mocked(
@@ -434,7 +433,7 @@ describe("Trilovations Reactivated Business Metric", () => {
           current_funds: 1000 * (i + 1),
           daily_cost: 50 * (i + 1),
           created_at: "2023-12-01T00:00:00Z",
-          reactivated_at: `2024-01-15T${8 + i}:00:00Z`,
+          reactivated_at: `2024-01-15T${String((8 + i) % 24).padStart(2, "0")}:00:00Z`,
         })),
       ...Array(5)
         .fill(null)

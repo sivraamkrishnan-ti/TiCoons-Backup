@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Database } from "@/lib/database.types";
 
+import { getTrilovationsShuttingDown } from "@/lib/business-metrics/trilovations-shutting-down";
+import { getYesterdayClosedTrilovations } from "@/lib/data-access/trilovations";
+
 // Clean type for closed trilovations
 type ClosedTrilovation = {
   id: string;
@@ -15,9 +18,6 @@ type ClosedTrilovation = {
 vi.mock("@/lib/data-access/trilovations", () => ({
   getYesterdayClosedTrilovations: vi.fn(),
 }));
-
-import { getTrilovationsShuttingDown } from "@/lib/business-metrics/trilovations-shutting-down";
-import { getYesterdayClosedTrilovations } from "@/lib/data-access/trilovations";
 
 // Type the mocked functions
 const mockGetYesterdayClosedTrilovations = vi.mocked(

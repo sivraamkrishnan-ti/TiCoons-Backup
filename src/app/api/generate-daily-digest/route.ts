@@ -8,6 +8,9 @@ import { getTrilovationsShuttingDown } from "@/lib/business-metrics/trilovations
 import { getNewTrilovationsEstablished } from "@/lib/business-metrics/new-trilovations-established";
 import { getTrilovationsReactivated } from "@/lib/business-metrics/trilovations-reactivated";
 import { getRevenueGeneration } from "@/lib/business-metrics/revenue-generation";
+import { getMilestoneAchievements } from "@/lib/business-metrics/milestone-achievements";
+import { getNewMembersJoined } from "@/lib/business-metrics/new-members-joined";
+import { getMembersLeft } from "@/lib/business-metrics/members-left";
 import type { BusinessMetricResult } from "@/lib/business-metrics/types";
 
 /**
@@ -24,6 +27,9 @@ import type { BusinessMetricResult } from "@/lib/business-metrics/types";
  * - Trilovations Reactivated: Companies that changed status to ACTIVE yesterday (excluding new ones)
  * - Revenue Generation: Companies that generated revenue yesterday
  * - Trilovations in Trouble: Current status of companies with critical runway
+ * - Milestone Achievements: Milestones completed yesterday by active trilovations
+ * - New Members Joined: TiCoons who joined trilovations yesterday
+ * - Members Left: TiCoons who left trilovations yesterday
  *
  * Usage: POST /api/generate-daily-digest
  * Body: { webhookUrl?: string }
@@ -125,6 +131,9 @@ export async function POST(request: NextRequest) {
       getNewTrilovationsEstablished(),
       getTrilovationsReactivated(),
       getRevenueGeneration(),
+      getMilestoneAchievements(),
+      getNewMembersJoined(),
+      getMembersLeft(),
       // Future metrics would be added here as parallel promises:
       // getInvestmentMetrics(),
     ]);
