@@ -5,17 +5,54 @@ INSERT INTO users (id, email, full_name, role, capital) VALUES
   ('00000000-0000-0000-0000-000000000003', 'bob@trilogy.com', 'Bob Johnson', 'investor', 50000),
   ('00000000-0000-0000-0000-000000000004', 'carol@trilogy.com', 'Carol Williams', 'both', 25000);
 
--- Insert sample trilovations
-INSERT INTO trilovations (id, name, description, daily_cost, current_funds, total_revenue) VALUES
-  ('00000000-0000-0000-0000-000000000101', 'AI Assistant', 'An AI-powered personal assistant for productivity', 142.86, 10000, 2000),
-  ('00000000-0000-0000-0000-000000000102', 'Smart Home Hub', 'Central control system for home automation', 114.29, 8000, 1500),
-  ('00000000-0000-0000-0000-000000000103', 'Health Monitor', 'Wearable device for health tracking', 171.43, 15000, 3000);
+-- Insert sample trilovations and assign CEOs (handling circular dependency)
+-- This uses a transaction to handle the circular dependency between trilovations and ticoon_trilovations
+DO $$
+DECLARE
+    ai_assistant_id UUID := '00000000-0000-0000-0000-000000000101';
+    smart_home_id UUID := '00000000-0000-0000-0000-000000000102';
+    health_monitor_id UUID := '00000000-0000-0000-0000-000000000103';
+    alice_id UUID := '00000000-0000-0000-0000-000000000002';
+    carol_id UUID := '00000000-0000-0000-0000-000000000004';
+    demo_id UUID := '00000000-0000-0000-0000-000000000001';
+    alice_ai_relationship_id UUID;
+    carol_smart_relationship_id UUID;
+    demo_health_relationship_id UUID;
+BEGIN
+    -- Step 1: Insert trilovations with PAUSED status first (avoids CHECK constraint violation)
+    INSERT INTO trilovations (id, name, description, daily_cost, current_funds, total_revenue, status) VALUES
+      (ai_assistant_id, 'AI Assistant', 'An AI-powered personal assistant for productivity', 142.86, 10000, 2000, 'PAUSED'),
+      (smart_home_id, 'Smart Home Hub', 'Central control system for home automation', 114.29, 8000, 1500, 'PAUSED'),
+      (health_monitor_id, 'Health Monitor', 'Wearable device for health tracking', 171.43, 15000, 3000, 'PAUSED');
 
--- Connect TiCoons to their Trilovations
-INSERT INTO ticoon_trilovations (ticoon_id, trilovation_id) VALUES
-  ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000101'),
-  ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000102'),
-  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000103');
+    -- Step 2: Create ticoon_trilovations relationships and capture the IDs
+    INSERT INTO ticoon_trilovations (ticoon_id, trilovation_id) VALUES
+      (alice_id, ai_assistant_id) RETURNING id INTO alice_ai_relationship_id;
+    
+    INSERT INTO ticoon_trilovations (ticoon_id, trilovation_id) VALUES
+      (carol_id, smart_home_id) RETURNING id INTO carol_smart_relationship_id;
+    
+    INSERT INTO ticoon_trilovations (ticoon_id, trilovation_id) VALUES
+      (demo_id, health_monitor_id) RETURNING id INTO demo_health_relationship_id;
+
+    -- Step 3: Update trilovations to set CEOs using the relationship IDs
+    UPDATE trilovations SET ceo_id = alice_ai_relationship_id WHERE id = ai_assistant_id;
+    UPDATE trilovations SET ceo_id = carol_smart_relationship_id WHERE id = smart_home_id;
+    UPDATE trilovations SET ceo_id = demo_health_relationship_id WHERE id = health_monitor_id;
+
+    -- Step 4: Now set all trilovations to ACTIVE status (CHECK constraint will pass)
+    UPDATE trilovations SET status = 'ACTIVE' WHERE id IN (ai_assistant_id, smart_home_id, health_monitor_id);
+
+    -- Step 5: Verify all ACTIVE trilovations have CEOs
+    IF EXISTS (SELECT 1 FROM trilovations WHERE status = 'ACTIVE' AND ceo_id IS NULL) THEN
+        RAISE EXCEPTION 'Seed data error: Some ACTIVE trilovations are missing CEOs';
+    END IF;
+
+    RAISE NOTICE 'Successfully seeded trilovations with CEOs:';
+    RAISE NOTICE '- AI Assistant: CEO is Alice Smith';
+    RAISE NOTICE '- Smart Home Hub: CEO is Carol Williams'; 
+    RAISE NOTICE '- Health Monitor: CEO is Demo User';
+END $$;
 
 -- Add some investments
 INSERT INTO investments (investor_id, trilovation_id, amount) VALUES

@@ -70,6 +70,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      ceo_history: {
+        Row: {
+          created_at: string;
+          event_reason: string | null;
+          event_type: Database["public"]["Enums"]["ceo_event_type"];
+          id: string;
+          ticoon_relationship_id: string | null;
+          trilovation_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          event_reason?: string | null;
+          event_type: Database["public"]["Enums"]["ceo_event_type"];
+          id?: string;
+          ticoon_relationship_id?: string | null;
+          trilovation_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          event_reason?: string | null;
+          event_type?: Database["public"]["Enums"]["ceo_event_type"];
+          id?: string;
+          ticoon_relationship_id?: string | null;
+          trilovation_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ceo_history_ticoon_relationship_id_fkey";
+            columns: ["ticoon_relationship_id"];
+            isOneToOne: false;
+            referencedRelation: "ticoon_trilovations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ceo_history_trilovation_id_fkey";
+            columns: ["trilovation_id"];
+            isOneToOne: false;
+            referencedRelation: "trilovations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ceo_history_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cost_records: {
         Row: {
           amount: number;
@@ -369,6 +421,7 @@ export type Database = {
       };
       trilovations: {
         Row: {
+          ceo_id: string | null;
           created_at: string | null;
           current_funds: number;
           daily_cost: number;
@@ -381,6 +434,7 @@ export type Database = {
           total_revenue: number;
         };
         Insert: {
+          ceo_id?: string | null;
           created_at?: string | null;
           current_funds?: number;
           daily_cost?: number;
@@ -393,6 +447,7 @@ export type Database = {
           total_revenue?: number;
         };
         Update: {
+          ceo_id?: string | null;
           created_at?: string | null;
           current_funds?: number;
           daily_cost?: number;
@@ -404,7 +459,15 @@ export type Database = {
           status?: Database["public"]["Enums"]["trilovation_status"];
           total_revenue?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "fk_trilovations_ceo_id";
+            columns: ["ceo_id"];
+            isOneToOne: false;
+            referencedRelation: "ticoon_trilovations";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       users: {
         Row: {
@@ -454,11 +517,57 @@ export type Database = {
       };
     };
     Functions: {
+      appoint_initial_ceo: {
+        Args: {
+          p_trilovation_id: string;
+          p_ticoon_id?: string;
+        };
+        Returns: undefined;
+      };
       calculate_runway_weekdays: {
         Args: {
           trilovation_id: string;
         };
         Returns: number;
+      };
+      create_trilovation_with_ceo: {
+        Args: {
+          p_name: string;
+          p_description: string;
+          p_status: Database["public"]["Enums"]["trilovation_status"];
+          p_ceo_user_id: string;
+          p_daily_cost?: number;
+          p_current_funds?: number;
+        };
+        Returns: string;
+      };
+      get_ceo_candidates: {
+        Args: {
+          p_trilovation_id: string;
+        };
+        Returns: {
+          user_id: string;
+          full_name: string;
+          email: string;
+          relationship_id: string;
+          is_current_ceo: boolean;
+        }[];
+      };
+      get_recent_ceo_events: {
+        Args: {
+          p_limit?: number;
+        };
+        Returns: {
+          id: string;
+          trilovation_id: string;
+          trilovation_name: string;
+          user_full_name: string;
+          event_type: string;
+          event_reason: string;
+          created_at: string;
+          changed_by: string;
+          changed_by_name: string;
+        }[];
       };
       get_recent_executions: {
         Args: {
@@ -474,6 +583,33 @@ export type Database = {
           details: Json;
         }[];
       };
+      get_trilovation_ceo: {
+        Args: {
+          p_trilovation_id: string;
+        };
+        Returns: {
+          user_id: string;
+          full_name: string;
+          email: string;
+          relationship_id: string;
+          appointed_at: string;
+        }[];
+      };
+      get_trilovation_ceo_history: {
+        Args: {
+          p_trilovation_id: string;
+        };
+        Returns: {
+          id: string;
+          user_id: string;
+          user_full_name: string;
+          event_type: string;
+          event_reason: string;
+          created_at: string;
+          changed_by: string;
+          changed_at: string;
+        }[];
+      };
       get_trilovation_costs: {
         Args: {
           p_trilovation_id: string;
@@ -485,9 +621,50 @@ export type Database = {
           days_with_costs: number;
         }[];
       };
+      get_user_ceo_history: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: {
+          id: string;
+          trilovation_id: string;
+          trilovation_name: string;
+          event_type: string;
+          event_reason: string;
+          created_at: string;
+          changed_by: string;
+          changed_at: string;
+        }[];
+      };
+      handle_bankruptcy_ceo_removal: {
+        Args: {
+          p_trilovation_id: string;
+          p_shortfall_amount: number;
+        };
+        Returns: undefined;
+      };
+      handle_ceo_succession_with_history: {
+        Args: {
+          p_trilovation_id: string;
+          p_old_ceo_user_id: string;
+          p_event_type: string;
+          p_event_reason?: string;
+        };
+        Returns: string;
+      };
       invoke_daily_costs_edge_function: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
+      };
+      is_user_ceo_of_active_trilovations: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: {
+          trilovation_id: string;
+          trilovation_name: string;
+          relationship_id: string;
+        }[];
       };
       make_investment: {
         Args: {
@@ -516,6 +693,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      safe_user_role_change: {
+        Args: {
+          p_user_id: string;
+          p_new_role: Database["public"]["Enums"]["user_role"];
+          p_force?: boolean;
+        };
+        Returns: undefined;
+      };
+      transfer_ceo_role: {
+        Args: {
+          p_trilovation_id: string;
+          p_new_ceo_ticoon_id: string;
+        };
+        Returns: undefined;
+      };
       transfer_funds: {
         Args: {
           p_trilovation_id: string;
@@ -524,8 +716,22 @@ export type Database = {
         };
         Returns: Json;
       };
+      validate_all_trilovation_ceos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          trilovation_id: string;
+          trilovation_name: string;
+          status: string;
+          issue_description: string;
+        }[];
+      };
     };
     Enums: {
+      ceo_event_type:
+        | "APPOINTED"
+        | "REMOVED_BANKRUPTCY"
+        | "REMOVED_SUCCESSION"
+        | "REMOVED_MANUAL";
       trilovation_status:
         | "ACTIVE"
         | "PAUSED"

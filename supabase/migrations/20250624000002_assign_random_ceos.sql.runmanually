@@ -1,0 +1,173 @@
+-- Migration 2: Assign CEOs to existing ACTIVE Trilovations
+-- This migration assigns random CEOs to ACTIVE trilovations that don't have one yet
+
+-- Function to randomly assign CEOs to ACTIVE trilovations without CEOs
+CREATE OR REPLACE FUNCTION assign_random_ceos_to_active_trilovations()
+RETURNS TEXT AS $$
+DECLARE
+    trilovation_record RECORD;
+    assigned_count INTEGER := 0;
+    skipped_count INTEGER := 0;
+    error_count INTEGER := 0;
+    results TEXT := '';
+    result_line TEXT;
+BEGIN
+    -- Process each ACTIVE trilovation that doesn't have a CEO
+    FOR trilovation_record IN 
+        SELECT t.id, t.name
+        FROM trilovations t 
+        WHERE t.status = 'ACTIVE' 
+        AND t.ceo_id IS NULL
+        ORDER BY t.name
+    LOOP
+        BEGIN
+            -- Try to appoint initial CEO (will pick first alphabetically)
+            PERFORM appoint_initial_ceo(trilovation_record.id);
+            assigned_count := assigned_count + 1;
+            result_line := 'ASSIGNED: ' || trilovation_record.name || ' (ID: ' || trilovation_record.id || ')';
+            
+        EXCEPTION WHEN OTHERS THEN
+            error_count := error_count + 1;
+            result_line := 'ERROR: ' || trilovation_record.name || ' (ID: ' || trilovation_record.id || ') - ' || SQLERRM;
+        END;
+        
+        -- Append result to our report
+        IF LENGTH(results) > 0 THEN
+            results := results || E'\n';
+        END IF;
+        results := results || result_line;
+    END LOOP;
+    
+    -- Add summary
+    results := 'CEO ASSIGNMENT SUMMARY:' || E'\n' ||
+               'Successfully assigned: ' || assigned_count || E'\n' ||
+               'Errors encountered: ' || error_count || E'\n' ||
+               'Total processed: ' || (assigned_count + error_count) || E'\n' ||
+               E'\nDETAILS:\n' || results;
+    
+    RETURN results;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Execute the CEO assignment
+DO $$
+DECLARE
+    assignment_results TEXT;
+BEGIN
+    -- Run the assignment function
+    SELECT assign_random_ceos_to_active_trilovations() INTO assignment_results;
+    
+    -- Output the results
+    RAISE NOTICE '%', assignment_results;
+END $$;
+
+-- Create a validation function to check CEO status
+CREATE OR REPLACE FUNCTION validate_all_trilovation_ceos()
+RETURNS TABLE (
+    trilovation_id UUID,
+    trilovation_name TEXT,
+    status TEXT,
+    issue_description TEXT
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        t.id,
+        t.name,
+        t.status::TEXT,
+        CASE 
+            WHEN t.status = 'ACTIVE' AND t.ceo_id IS NULL THEN 
+                'ACTIVE Trilovation missing CEO'
+            WHEN t.ceo_id IS NOT NULL AND tt.id IS NULL THEN 
+                'Invalid CEO reference (relationship does not exist)'
+            WHEN t.ceo_id IS NOT NULL AND u.role NOT IN ('ticoon', 'both') THEN 
+                'CEO is not an active TiCoon (role: ' || u.role || ')'
+            WHEN t.ceo_id IS NOT NULL AND tt.trilovation_id != t.id THEN 
+                'CEO relationship belongs to different Trilovation'
+            ELSE 
+                'OK'
+        END as issue_description
+    FROM trilovations t
+    LEFT JOIN ticoon_trilovations tt ON tt.id = t.ceo_id
+    LEFT JOIN users u ON u.id = tt.ticoon_id
+    WHERE 
+        (t.status = 'ACTIVE' AND t.ceo_id IS NULL) OR
+        (t.ceo_id IS NOT NULL AND tt.id IS NULL) OR
+        (t.ceo_id IS NOT NULL AND u.role NOT IN ('ticoon', 'both')) OR
+        (t.ceo_id IS NOT NULL AND tt.trilovation_id != t.id)
+    ORDER BY t.name;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Run validation check after assignment
+DO $$
+DECLARE
+    validation_record RECORD;
+    issue_count INTEGER := 0;
+BEGIN
+    RAISE NOTICE 'VALIDATION: Checking for CEO-related issues...';
+    
+    FOR validation_record IN 
+        SELECT * FROM validate_all_trilovation_ceos()
+    LOOP
+        issue_count := issue_count + 1;
+        RAISE WARNING 'ISSUE: % (%) - %', 
+            validation_record.trilovation_name, 
+            validation_record.status,
+            validation_record.issue_description;
+    END LOOP;
+    
+    IF issue_count = 0 THEN
+        RAISE NOTICE 'VALIDATION PASSED: No CEO-related issues found.';
+    ELSE
+        RAISE NOTICE 'VALIDATION: Found % issue(s) that need attention.', issue_count;
+    END IF;
+END $$;
+
+-- Display current CEO assignments for verification
+DO $$
+DECLARE
+    trilovation_record RECORD;
+    ceo_user_id UUID;
+    ceo_full_name TEXT;
+    ceo_email TEXT;
+    active_count INTEGER := 0;
+    with_ceo_count INTEGER := 0;
+BEGIN
+    RAISE NOTICE 'CURRENT CEO ASSIGNMENTS:';
+    RAISE NOTICE '========================';
+    
+    FOR trilovation_record IN 
+        SELECT t.id, t.name, t.status
+        FROM trilovations t 
+        WHERE t.status = 'ACTIVE'
+        ORDER BY t.name
+    LOOP
+        active_count := active_count + 1;
+        
+        -- Initialize CEO variables
+        ceo_user_id := NULL;
+        ceo_full_name := NULL;
+        ceo_email := NULL;
+        
+        -- Get CEO info for this trilovation
+        SELECT user_id, full_name, email 
+        INTO ceo_user_id, ceo_full_name, ceo_email
+        FROM get_trilovation_ceo(trilovation_record.id)
+        LIMIT 1;
+        
+        IF ceo_user_id IS NOT NULL THEN
+            with_ceo_count := with_ceo_count + 1;
+            RAISE NOTICE '✓ %: CEO is % (%)', 
+                trilovation_record.name, 
+                ceo_full_name, 
+                ceo_email;
+        ELSE
+            RAISE NOTICE '✗ %: NO CEO ASSIGNED', trilovation_record.name;
+        END IF;
+    END LOOP;
+    
+    RAISE NOTICE '========================';
+    RAISE NOTICE 'SUMMARY: % ACTIVE trilovations, % have CEOs assigned', 
+        active_count, with_ceo_count;
+END $$; 

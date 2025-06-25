@@ -4,6 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { PostgrestError } from "@supabase/postgrest-js";
 
+// Configure this test file to run with reduced parallelism
+test.describe.configure({ mode: "serial" });
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
@@ -21,46 +24,52 @@ test.describe("Revenue Plan", () => {
     // Create a test user
     testUser = await loginAsTicoon(page);
 
-    // Create a test trilovation
-    const { data, error: trilovationError } = await baseClient
-      .from("trilovations")
-      .insert({
-        name: "Test Trilovation",
-        description: "Test Description",
-        daily_cost: 100,
-      } satisfies Partial<
-        Database["public"]["Tables"]["trilovations"]["Insert"]
-      >)
-      .select()
-      .single();
+    // Create a test trilovation with CEO using the proper function
+    const { data: trilovationId, error: trilovationError } =
+      await baseClient.rpc("create_trilovation_with_ceo", {
+        p_name: "Test Trilovation",
+        p_description: "Test Description",
+        p_status: "ACTIVE",
+        p_ceo_user_id: testUser.id,
+        p_daily_cost: 100,
+        p_current_funds: 0,
+      });
 
-    if (trilovationError || !data) {
+    if (trilovationError || !trilovationId) {
       throw new Error("Failed to create trilovation");
     }
-    trilovation = data;
 
-    // Create ticoon-trilovation relationship
-    const { error: relationError } = await baseClient
-      .from("ticoon_trilovations")
-      .insert({
-        ticoon_id: testUser.id,
-        trilovation_id: trilovation.id,
-      } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"])
-      .select();
+    // Fetch the created trilovation to get the full record
+    const { data: trilovationData, error: fetchError } = await baseClient
+      .from("trilovations")
+      .select("*")
+      .eq("id", trilovationId)
+      .single();
 
-    if (relationError) {
-      throw new Error("Failed to create ticoon-trilovation relationship");
+    if (fetchError || !trilovationData) {
+      throw new Error("Failed to fetch created trilovation");
     }
+
+    trilovation = trilovationData;
   });
 
   test.afterEach(async () => {
     // Clean up in reverse order of creation
-    await baseClient
-      .from("ticoon_trilovations")
-      .delete()
-      .eq("trilovation_id", trilovation.id);
+    // Only clean up if trilovation was successfully created
+    if (trilovation?.id) {
+      // First remove any investments that might reference this trilovation
+      await baseClient
+        .from("investments")
+        .delete()
+        .eq("trilovation_id", trilovation.id);
 
-    await baseClient.from("trilovations").delete().eq("id", trilovation.id);
+      await baseClient
+        .from("ticoon_trilovations")
+        .delete()
+        .eq("trilovation_id", trilovation.id);
+
+      await baseClient.from("trilovations").delete().eq("id", trilovation.id);
+    }
   });
 
   test("TiCoon can view and edit revenue plan", async ({ page }) => {
@@ -108,7 +117,9 @@ test.describe("Revenue Plan", () => {
     ).toBeVisible();
 
     // Close and reopen to verify persistence
-    await page.keyboard.press("Escape");
+    // Wait for the dialog to fully close (it has a 200ms animation)
+    await expect(page.locator('[role="dialog"]')).toBeHidden();
+
     await trilovationNode.getByText("Revenue Plan").click();
 
     // Verify the plan is still there

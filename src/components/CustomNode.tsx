@@ -13,6 +13,7 @@ import {
   DollarSign,
   ListTodo,
   Edit,
+  Shield,
 } from "lucide-react";
 import type { Database } from "@/lib/database.types";
 
@@ -31,6 +32,8 @@ interface CustomNodeProps {
     isSelected?: boolean;
     isRelated?: boolean;
     status?: Database["public"]["Enums"]["trilovation_status"];
+    isCEO?: boolean;
+    ceoName?: string;
     onSuccess?: () => void;
   };
 }
@@ -82,6 +85,8 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
     isSelected,
     isRelated,
     status,
+    isCEO,
+    ceoName,
     onSuccess,
   } = data;
 
@@ -108,7 +113,7 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === "investor" && "bg-[hsl(224,32%,97%)]",
         // Dimensions
         type === "trilovation"
-          ? "rounded-2xl w-[400px] h-[204px]"
+          ? "rounded-2xl w-[400px] h-[220px]"
           : "rounded-full w-[240px] h-[100px]",
         type === "ticoon" && "w-[240px] h-[70px]",
         // Border colors
@@ -149,6 +154,12 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
             </div>
           )}
         </>
+      )}
+
+      {type === "ticoon" && isCEO && (
+        <div className="absolute top-1/2 right-2 transform -translate-y-1/2">
+          <Shield className="h-5 w-5 text-yellow-500 drop-shadow-sm fill-yellow-500 stroke-yellow-700 stroke-2" />
+        </div>
       )}
 
       {type === "ticoon" && (
@@ -207,12 +218,19 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
               {subLabel}
             </p>
           )}
+
+          {type === "trilovation" && ceoName && (
+            <p className="text-xs text-[#274690] font-medium flex items-center justify-center gap-1 pb-2">
+              <Shield className="h-3 w-3 text-yellow-500 fill-yellow-500 stroke-yellow-700 stroke-2" />
+              CEO: {ceoName}
+            </p>
+          )}
         </div>
 
         {type !== "ticoon" && (
           <>
             <div className="flex-1" />
-            <div className="w-full h-px bg-[#302b27]/10 mb-4 flex-shrink-0" />
+            <div className="w-full h-px bg-[#302b27]/10 mb-2 flex-shrink-0" />
           </>
         )}
 

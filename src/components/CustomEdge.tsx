@@ -20,6 +20,7 @@ interface EdgeData {
   userId?: string;
   onSuccess?: () => void;
   isHighlighted?: boolean;
+  isCEOEdge?: boolean;
 }
 
 function TransferFundsForm({

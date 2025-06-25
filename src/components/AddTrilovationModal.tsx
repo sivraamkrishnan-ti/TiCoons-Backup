@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/lib/toast-context";
 import { handleError } from "@/lib/handle-error";
@@ -32,6 +32,11 @@ interface AddTrilovationModalProps {
 
 type TrilovationStatus = Database["public"]["Enums"]["trilovation_status"];
 
+interface TiCoonOption {
+  id: string;
+  name: string;
+}
+
 export function AddTrilovationModal({
   trigger,
   onSuccess,
@@ -39,25 +44,72 @@ export function AddTrilovationModal({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TrilovationStatus>("INBACKLOG");
+  const [ceoId, setCeoId] = useState<string>("");
+  const [ticoons, setTicoons] = useState<TiCoonOption[]>([]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
   const { showToast } = useToast();
+
+  // Fetch available TiCoons when modal opens
+  useEffect(() => {
+    const fetchTicoons = async () => {
+      if (!open) return;
+
+      try {
+        const { data, error } = await supabase
+          .from("users")
+          .select("id, full_name")
+          .in("role", ["ticoon", "both"])
+          .order("full_name");
+
+        if (error) throw error;
+
+        setTicoons(data.map((user) => ({ id: user.id, name: user.full_name })));
+      } catch (error) {
+        console.error("Error fetching TiCoons:", error);
+        showToast(handleError(error));
+      }
+    };
+
+    fetchTicoons();
+  }, [open, showToast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      const { error } = await supabase.from("trilovations").insert({
-        name,
-        description,
-        status,
-        current_funds: 0,
-        daily_cost: 0,
-        total_revenue: 0,
-      } satisfies Database["public"]["Tables"]["trilovations"]["Insert"]);
+      // Validate CEO selection for ACTIVE trilovations
+      if (status === "ACTIVE" && !ceoId) {
+        throw new Error("CEO must be selected for ACTIVE trilovations");
+      }
 
-      if (error) throw error;
+      // Use the database function to create trilovation with CEO if status is ACTIVE
+      if (status === "ACTIVE" && ceoId) {
+        const { error } = await supabase.rpc("create_trilovation_with_ceo", {
+          p_name: name,
+          p_description: description,
+          p_status: status,
+          p_ceo_user_id: ceoId,
+          p_daily_cost: 0,
+          p_current_funds: 0,
+        });
+
+        if (error) throw error;
+      } else {
+        // For non-ACTIVE trilovations, create normally without CEO
+        const { error } = await supabase.from("trilovations").insert({
+          name,
+          description,
+          status,
+          current_funds: 0,
+          daily_cost: 0,
+          total_revenue: 0,
+        } satisfies Database["public"]["Tables"]["trilovations"]["Insert"]);
+
+        if (error) throw error;
+      }
 
       showToast({
         title: "Success",
@@ -69,6 +121,7 @@ export function AddTrilovationModal({
       setName("");
       setDescription("");
       setStatus("INBACKLOG");
+      setCeoId("");
       setOpen(false);
       onSuccess?.();
     } catch (error) {
@@ -129,6 +182,33 @@ export function AddTrilovationModal({
             </Select>
           </div>
 
+          {status === "ACTIVE" && (
+            <div className="space-y-2">
+              <Label htmlFor="ceo">
+                CEO <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={ceoId}
+                onValueChange={setCeoId}
+                data-testid="trilovation-ceo-select"
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select CEO for this trilovation" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ticoons.map((ticoon) => (
+                    <SelectItem key={ticoon.id} value={ticoon.id}>
+                      {ticoon.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-gray-500">
+                ACTIVE trilovations must have a CEO assigned
+              </p>
+            </div>
+          )}
+
           <DialogFooter>
             <Button
               type="button"
@@ -140,7 +220,9 @@ export function AddTrilovationModal({
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !name}
+              disabled={
+                isSubmitting || !name || (status === "ACTIVE" && !ceoId)
+              }
               data-testid="trilovation-submit-button"
             >
               {isSubmitting ? "Creating..." : "Create Trilovation"}

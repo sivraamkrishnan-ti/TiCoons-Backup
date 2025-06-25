@@ -67,16 +67,19 @@ describe("Process Daily Costs", () => {
       ticoon1Id = ticoon1.id;
       ticoon2Id = ticoon2.id;
 
-      // Create test Trilovation
-      const { data: trilovation, error: error3 } = await supabase
-        .from("trilovations")
-        .insert({
-          name: "Test Trilovation",
-          daily_cost: 100,
-          current_funds: 250,
-        })
-        .select()
-        .single();
+      // Create test Trilovation with CEO using the database function
+      // This handles the circular dependency between trilovations and ticoon_trilovations
+      const { data: createResult, error: error3 } = await supabase.rpc(
+        "create_trilovation_with_ceo",
+        {
+          p_name: "Test Trilovation",
+          p_description: "Test trilovation for daily costs processing",
+          p_status: "ACTIVE",
+          p_ceo_user_id: ticoon1Id,
+          p_daily_cost: 100,
+          p_current_funds: 250,
+        }
+      );
 
       if (error3) {
         console.error("Failed to create test trilovation:", error3);
@@ -93,7 +96,7 @@ describe("Process Daily Costs", () => {
           );
         throw error3;
       }
-      if (!trilovation) {
+      if (!createResult) {
         await supabase
           .from("users")
           .delete()
@@ -109,21 +112,15 @@ describe("Process Daily Costs", () => {
         throw new Error("No data returned when creating test trilovation");
       }
 
-      trilovationId = trilovation.id;
+      trilovationId = createResult;
 
-      // Associate TiCoons
+      // Associate second TiCoon (first one is already associated as CEO)
       const { error: error4 } = await supabase
         .from("ticoon_trilovations")
-        .insert([
-          {
-            ticoon_id: ticoon1Id,
-            trilovation_id: trilovationId,
-          },
-          {
-            ticoon_id: ticoon2Id,
-            trilovation_id: trilovationId,
-          },
-        ]);
+        .insert({
+          ticoon_id: ticoon2Id,
+          trilovation_id: trilovationId,
+        });
 
       if (error4) {
         console.error("Failed to create ticoon associations:", error4);
@@ -163,6 +160,7 @@ describe("Process Daily Costs", () => {
   afterAll(async () => {
     try {
       // Cleanup test data - order matters for foreign key constraints
+      // Note: With CEO relationships, trilovations now references ticoon_trilovations
       const cleanupSteps = [
         {
           name: "transfers_by_trilovation",
@@ -187,6 +185,22 @@ describe("Process Daily Costs", () => {
               .from("cost_records")
               .delete()
               .eq("trilovation_id", trilovationId),
+        },
+        {
+          name: "change_trilovation_status_to_allow_ceo_removal",
+          action: () =>
+            supabase
+              .from("trilovations")
+              .update({ status: "PAUSED" })
+              .eq("id", trilovationId),
+        },
+        {
+          name: "clear_ceo_references",
+          action: () =>
+            supabase
+              .from("trilovations")
+              .update({ ceo_id: null })
+              .eq("id", trilovationId),
         },
         {
           name: "ticoon_trilovations_by_trilovation",
@@ -323,6 +337,19 @@ describe("Process Daily Costs", () => {
   it("should handle insufficient funds by distributing shortfall to TiCoons equally", async () => {
     const testDate = "2024-03-25"; // Monday
 
+    // Get initial CEO for bankruptcy CEO removal verification
+    const { data: initialCeoInfo } = await supabase.rpc("get_trilovation_ceo", {
+      p_trilovation_id: trilovationId,
+    });
+    const initialCeoId = initialCeoInfo?.[0]?.user_id;
+
+    // Get CEO history count before bankruptcy
+    const { data: historyBefore } = await supabase
+      .from("ceo_history")
+      .select("*")
+      .eq("trilovation_id", trilovationId);
+    const historyCountBefore = historyBefore?.length || 0;
+
     const { error } = await supabase.rpc("process_trilovation_cost", {
       p_trilovation_id: trilovationId,
       p_amount: 200,
@@ -368,6 +395,33 @@ describe("Process Daily Costs", () => {
     const sortedRecords = costRecords!.sort((a, b) => b.amount - a.amount);
     expect(sortedRecords[0].amount).toBe(150); // Regular cost from funds
     expect(sortedRecords[1].amount).toBe(50); // Shortfall amount
+
+    // NEW: Verify CEO replacement occurred due to bankruptcy
+    const { data: finalCeoInfo } = await supabase.rpc("get_trilovation_ceo", {
+      p_trilovation_id: trilovationId,
+    });
+    const finalCeoId = finalCeoInfo?.[0]?.user_id;
+
+    // CEO should have changed (bankruptcy triggers CEO removal)
+    expect(finalCeoId).not.toBe(initialCeoId);
+    expect(finalCeoId).toBeDefined();
+
+    // Verify CEO history was updated with bankruptcy removal event
+    const { data: historyAfter } = await supabase
+      .from("ceo_history")
+      .select("*")
+      .eq("trilovation_id", trilovationId)
+      .order("created_at", { ascending: false });
+
+    expect(historyAfter?.length || 0).toBeGreaterThan(historyCountBefore);
+
+    // Check for bankruptcy removal event
+    const bankruptcyRemoval = historyAfter?.find(
+      (h) => h.event_type === "REMOVED_BANKRUPTCY"
+    );
+    expect(bankruptcyRemoval).toBeDefined();
+    expect(bankruptcyRemoval?.user_id).toBe(initialCeoId);
+    expect(bankruptcyRemoval?.event_reason).toContain("bankrupt");
   });
 
   it("should reject negative cost amounts", async () => {
@@ -428,13 +482,15 @@ describe("Process Daily Costs", () => {
   it("should handle trilovation with no associated TiCoons", async () => {
     const testDate = "2024-03-26";
 
-    // Create a new trilovation without any TiCoon associations
+    // Create a new trilovation without any TiCoon associations using non-ACTIVE status
+    // (ACTIVE trilovations require CEOs, but we want to test the "no TiCoons" scenario)
     const { data: orphanedTrilovation } = await supabase
       .from("trilovations")
       .insert({
         name: "Orphaned Trilovation",
         daily_cost: 100,
         current_funds: 50,
+        status: "PAUSED", // Use PAUSED status to avoid CEO requirement
       })
       .select()
       .single();
@@ -613,6 +669,7 @@ describe("Process Daily Costs", () => {
           name: "Equal Distribution Test Trilovation",
           daily_cost: 100,
           current_funds: 50,
+          status: "PAUSED", // Use PAUSED status to avoid CEO requirement
         })
         .select()
         .single();
@@ -751,6 +808,7 @@ describe("Process Daily Costs", () => {
           name: "Zero Initial Funds Trilovation",
           daily_cost: 100,
           current_funds: 0,
+          status: "PAUSED", // Use PAUSED status to avoid CEO requirement
         })
         .select()
         .single();

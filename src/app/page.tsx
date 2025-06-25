@@ -43,9 +43,11 @@ interface NodeData {
   dailyCost?: number;
   weeklyRevenue?: number;
   status?: string;
+  ceoName?: string;
   onSuccess?: () => void;
   isSelected?: boolean;
   isRelated?: boolean;
+  isCEO?: boolean;
   [key: string]: string | number | boolean | undefined | (() => void);
 }
 
@@ -79,7 +81,7 @@ export default function Home() {
     ticoonTrilovations?: ReturnType<typeof supabase.channel>;
     investments?: ReturnType<typeof supabase.channel>;
   }>({});
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null>("ACTIVE");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   console.log("[DEBUG] Component rendered:", {
@@ -108,6 +110,7 @@ export default function Home() {
     console.log("[DEBUG] loadData called:", {
       hasUser: !!user,
       hasDbUser: !!dbUser,
+      statusFilter: statusFilter,
       timeSinceLastLoad: now - lastLoadTimeRef.current,
       stackTrace: new Error().stack,
     });
@@ -137,7 +140,7 @@ export default function Home() {
           .returns<Database["public"]["Tables"]["users"]["Row"][]>(),
         supabase
           .from("trilovations")
-          .select("*")
+          .select("*, ceo_id")
           .returns<Database["public"]["Tables"]["trilovations"]["Row"][]>(),
         supabase
           .from("ticoon_trilovations")
@@ -251,6 +254,14 @@ export default function Home() {
 
       // Add TiCoon nodes
       ticoons.forEach((ticoon, index) => {
+        // Check if this TiCoon is CEO of any of the filtered trilovations
+        const isCEO = filteredTrilovations.some((trilovation) => {
+          const ceoRelationship = ticoonTrilovations.find(
+            (tt) => tt.id === trilovation.ceo_id
+          );
+          return ceoRelationship?.ticoon_id === ticoon.id;
+        });
+
         newNodes.push({
           id: `ticoon-${ticoon.id}`,
           type: "custom",
@@ -260,6 +271,7 @@ export default function Home() {
             label: `👨 ${ticoon.full_name}`,
             capital: ticoon.capital,
             userId: ticoon.id,
+            isCEO,
             onSuccess: loadData,
           },
         });
@@ -279,6 +291,21 @@ export default function Home() {
             trilovationId: trilovation.id,
             runway,
           });
+
+          // Get CEO information for this trilovation
+          let ceoName = undefined;
+          if (trilovation.ceo_id) {
+            const ceoRelationship = ticoonTrilovations.find(
+              (tt) => tt.id === trilovation.ceo_id
+            );
+            if (ceoRelationship) {
+              const ceoUser = users.find(
+                (u) => u.id === ceoRelationship.ticoon_id
+              );
+              ceoName = ceoUser?.full_name;
+            }
+          }
+
           return {
             id: `trilovation-${trilovation.id}`,
             type: "custom",
@@ -295,6 +322,7 @@ export default function Home() {
               dailyCost: trilovation.daily_cost,
               trilovationId: trilovation.id,
               status: trilovation.status,
+              ceoName,
               onSuccess: loadData,
             },
           };
@@ -331,10 +359,24 @@ export default function Home() {
 
       // Create edges for TiCoon -> Trilovation connections
       ticoonTrilovations.forEach((tt) => {
+        // Only create edges for filtered trilovations
+        const trilovation = filteredTrilovations.find(
+          (t) => t.id === tt.trilovation_id
+        );
+
+        if (!trilovation) {
+          // Skip this edge if the trilovation is not in the filtered list
+          return;
+        }
+
         // Find the trilovation node to get its name
         const trilovationNode = newNodes.find(
           (n) => n.id === `trilovation-${tt.trilovation_id}`
         );
+
+        // Check if this relationship represents a CEO connection
+        const isCEOEdge = trilovation?.ceo_id === tt.id;
+
         newEdges.push({
           id: `tt-${tt.ticoon_id}-${tt.trilovation_id}`,
           source: `ticoon-${tt.ticoon_id}`,
@@ -346,17 +388,34 @@ export default function Home() {
             trilovationId: tt.trilovation_id,
             trilovationName: trilovationNode?.data.label,
             userId: tt.ticoon_id,
+            isCEOEdge,
             onSuccess: loadData,
           },
-          style: {
-            stroke: "#576ca8",
-            strokeWidth: 1.5,
-          },
+          style: isCEOEdge
+            ? {
+                stroke: "#ffd700", // Golden color for CEO connections
+                strokeWidth: 2,
+                strokeDasharray: "8,4",
+              }
+            : {
+                stroke: "#576ca8",
+                strokeWidth: 1.5,
+              },
         });
       });
 
       // Create edges for Trilovation -> Investor connections
       investments.forEach((investment) => {
+        // Only create edges for filtered trilovations
+        const trilovation = filteredTrilovations.find(
+          (t) => t.id === investment.trilovation_id
+        );
+
+        if (!trilovation) {
+          // Skip this edge if the trilovation is not in the filtered list
+          return;
+        }
+
         // Find the trilovation node to get its name
         const trilovationNode = newNodes.find(
           (n) => n.id === `trilovation-${investment.trilovation_id}`
@@ -384,6 +443,14 @@ export default function Home() {
 
       setNodes(newNodes);
       setEdges(newEdges);
+
+      console.log("LoadData: Final results:", {
+        totalTrilovations: trilovations.length,
+        filteredTrilovations: filteredTrilovations.length,
+        totalNodes: newNodes.length,
+        totalEdges: newEdges.length,
+        currentFilter: statusFilter,
+      });
     } catch (error) {
       console.error("LoadData: Unexpected error:", error);
     } finally {
@@ -395,6 +462,14 @@ export default function Home() {
   useEffect(() => {
     loadDataRef.current = loadData;
   }, [loadData]);
+
+  // Trigger loadData when statusFilter changes
+  useEffect(() => {
+    if (user && dbUser && hasLoadedRef.current) {
+      console.log("StatusFilter changed, reloading data:", statusFilter);
+      loadData();
+    }
+  }, [statusFilter, user, dbUser, loadData]);
 
   // Extract subscription setup to a separate function
   const setupSubscriptions = useCallback(() => {
