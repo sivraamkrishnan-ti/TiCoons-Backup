@@ -53,6 +53,12 @@ export function RevenuePlanModal({
         return;
       }
 
+      // Check if user is admin
+      if (dbUser.role === "admin") {
+        setIsAuthorized(true);
+        return;
+      }
+
       // Check if user is a TiCoon for this trilovation using helper
       const { data: connection } = await fetchTicoonTrilovation(
         trilovationId,
@@ -204,7 +210,7 @@ export function RevenuePlanModal({
                     </TooltipTrigger>
                     {!isAuthorized && (
                       <TooltipContent>
-                        <p>Only TiCoons can edit the revenue plan</p>
+                        <p>Only TiCoons and Admins can edit the revenue plan</p>
                       </TooltipContent>
                     )}
                   </Tooltip>

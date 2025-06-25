@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase";
+import type { Database } from "@/lib/database.types";
 import { useAuth } from "@/lib/auth-context";
 
 type User = Database["public"]["Tables"]["users"]["Row"];

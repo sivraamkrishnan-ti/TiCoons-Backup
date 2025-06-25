@@ -67,6 +67,12 @@ export function EditTrilovationModal({
         return;
       }
 
+      // Check if user is admin
+      if (dbUser.role === "admin") {
+        setIsAuthorized(true);
+        return;
+      }
+
       // Check if user is a TiCoon for this trilovation using helper
       const { data: connection } = await fetchTicoonTrilovation(
         trilovationId,
@@ -210,7 +216,7 @@ export function EditTrilovationModal({
             {!isAuthorized && (
               <div className="flex items-center gap-2 mt-2 text-sm font-normal text-gray-500">
                 <Lock className="h-4 w-4" />
-                <span>Only TiCoons can edit this trilovation</span>
+                <span>Only TiCoons and Admins can edit this trilovation</span>
               </div>
             )}
           </DialogTitle>

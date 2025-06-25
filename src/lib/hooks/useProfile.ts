@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "../supabase";
 import { useAuth } from "../auth-context";
-import type { Database } from "../supabase";
+import type { Database } from "../database.types";
 
 type DBUser = Database["public"]["Tables"]["users"]["Row"];
 

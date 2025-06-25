@@ -635,10 +635,13 @@ export default function Home() {
         return;
       }
 
-      // Verify node ownership
+      // Verify node ownership (admins can connect anyone)
+      const isAdmin = dbUser?.role === "admin";
+
       if (
         sourceNode.data.type === "ticoon" &&
-        sourceNode.data.userId !== user?.id
+        sourceNode.data.userId !== user?.id &&
+        !isAdmin
       ) {
         showToast(
           handleError(new Error("You can only connect your own TiCoon node."))
@@ -648,7 +651,8 @@ export default function Home() {
 
       if (
         targetNode.data.type === "investor" &&
-        targetNode.data.userId !== user?.id
+        targetNode.data.userId !== user?.id &&
+        !isAdmin
       ) {
         showToast(
           handleError(new Error("You can only connect your own Investor node."))
@@ -668,8 +672,8 @@ export default function Home() {
           const { error: relationshipError } = await supabase
             .from("ticoon_trilovations")
             .insert({
-              ticoon_id: sourceNode.data.userId,
-              trilovation_id: targetNode.data.trilovationId,
+              ticoon_id: sourceNode.data.userId!,
+              trilovation_id: targetNode.data.trilovationId!,
             } satisfies Database["public"]["Tables"]["ticoon_trilovations"]["Insert"]);
 
           if (relationshipError) throw relationshipError;
@@ -687,8 +691,8 @@ export default function Home() {
           const { error: investmentError } = await supabase.rpc(
             "make_investment",
             {
-              p_investor_id: targetNode.data.userId,
-              p_trilovation_id: sourceNode.data.trilovationId,
+              p_investor_id: targetNode.data.userId!,
+              p_trilovation_id: sourceNode.data.trilovationId!,
               p_amount: 0,
             }
           );
@@ -714,7 +718,7 @@ export default function Home() {
         });
       }
     },
-    [nodes, loadData, user?.id, showToast, posthog]
+    [nodes, loadData, user?.id, showToast, posthog, dbUser]
   );
 
   // Save viewport state when it changes
