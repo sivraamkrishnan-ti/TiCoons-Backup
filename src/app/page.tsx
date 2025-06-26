@@ -469,7 +469,8 @@ export default function Home() {
       console.log("StatusFilter changed, reloading data:", statusFilter);
       loadData();
     }
-  }, [statusFilter, user, dbUser, loadData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
 
   // Extract subscription setup to a separate function
   const setupSubscriptions = useCallback(() => {
