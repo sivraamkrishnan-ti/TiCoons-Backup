@@ -258,7 +258,7 @@ export function RevenuePlanModal({
                   <div className="flex justify-between items-start mb-2">
                     {!reviewResult.hasIssues && (
                       <h4 className={`text-sm font-semibold text-green-800`}>
-                        ✅ Looks Good!"
+                        ✅ Looks Good!
                       </h4>
                     )}
                   </div>
