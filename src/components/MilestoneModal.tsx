@@ -855,6 +855,11 @@ export function MilestoneModal({
       const checkAuthorization = async () => {
         if (!dbUser) return { isAuthorized: false, canCreate: false };
 
+        // Check if user is admin - admins have full access
+        if (dbUser.role === "admin") {
+          return { isAuthorized: true, canCreate: true };
+        }
+
         // Check if user is a TiCoon for this trilovation
         const { data: ticoonTrilovation } = await fetchTicoonTrilovation(
           trilovationId,

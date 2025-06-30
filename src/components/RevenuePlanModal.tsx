@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchTicoonTrilovation } from "@/lib/supabase-helpers";
+import ReactMarkdown from "react-markdown";
 
 interface RevenuePlanModalProps {
   trilovationId: string;
@@ -41,10 +42,28 @@ export function RevenuePlanModal({
   const [isEditing, setIsEditing] = useState(false);
   const [editedPlan, setEditedPlan] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewResult, setReviewResult] = useState<{
+    hasIssues: boolean;
+    review: string;
+  } | null>(null);
   const [open, setOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const { showToast } = useToast();
   const { dbUser } = useProfile();
+
+  // Check if the content is sufficient for review (minimum 20 characters)
+  const isContentSufficient = editedPlan.trim().length >= 20;
+
+  // Clear review when content changes
+  useEffect(() => {
+    if (reviewResult) {
+      setReviewResult(null);
+    }
+    // Note: reviewResult is intentionally excluded from deps to prevent infinite loop
+    // We want to clear review when content changes, not when reviewResult changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editedPlan]);
 
   useEffect(() => {
     const initializeAuth = async () => {
@@ -91,6 +110,63 @@ export function RevenuePlanModal({
     }
   };
 
+  const handleReview = async () => {
+    if (!isContentSufficient) return;
+
+    try {
+      setIsReviewing(true);
+
+      // Get the current session token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("No authentication token available");
+      }
+
+      // Call the review API
+      const response = await fetch("/api/review-revenue-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          revenuePlan: editedPlan,
+          trilovationId: trilovationId,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to review revenue plan");
+      }
+
+      if (result.success) {
+        setReviewResult({
+          hasIssues: result.hasIssues,
+          review: result.review,
+        });
+
+        showToast({
+          title: "Review Complete",
+          description: result.hasIssues
+            ? "Issues found - please review"
+            : "Revenue plan looks good!",
+          variant: result.hasIssues ? "destructive" : "default",
+        });
+      } else {
+        throw new Error("No review content received");
+      }
+    } catch (error) {
+      console.error("Error getting AI review:", error);
+      showToast(handleError(error));
+    } finally {
+      setIsReviewing(false);
+    }
+  };
+
   const handleSave = async () => {
     try {
       setIsSubmitting(true);
@@ -105,6 +181,7 @@ export function RevenuePlanModal({
 
       setRevenuePlan(editedPlan);
       setIsEditing(false);
+      setReviewResult(null);
       showToast({
         title: "Success",
         description: "Revenue plan updated successfully",
@@ -129,6 +206,7 @@ export function RevenuePlanModal({
           fetchRevenuePlan();
         } else {
           setIsEditing(false);
+          setReviewResult(null);
         }
       }}
     >
@@ -142,7 +220,7 @@ export function RevenuePlanModal({
       >
         {trigger}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>Revenue Plan</DialogTitle>
         </DialogHeader>
@@ -154,32 +232,100 @@ export function RevenuePlanModal({
             </div>
           ) : isEditing ? (
             <div className="space-y-4">
-              <Textarea
-                value={editedPlan}
-                onChange={(e) => setEditedPlan(e.target.value)}
-                placeholder="Enter your revenue plan..."
-                className="min-h-[200px]"
-                data-testid="revenue-plan-input"
-              />
-              <DialogFooter>
+              <div className="space-y-2">
+                <Textarea
+                  value={editedPlan}
+                  onChange={(e) => setEditedPlan(e.target.value)}
+                  placeholder="Enter your revenue plan..."
+                  className="min-h-[200px]"
+                  data-testid="revenue-plan-input"
+                />
+                <div className="text-xs text-gray-500">
+                  {editedPlan.trim().length} characters (minimum 20 required for
+                  review)
+                </div>
+              </div>
+
+              {/* Review Result */}
+              {reviewResult && (
+                <div
+                  className={`p-4 rounded-lg border ${
+                    reviewResult.hasIssues
+                      ? "bg-yellow-50 border-yellow-200"
+                      : "bg-green-50 border-green-200"
+                  }`}
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    {!reviewResult.hasIssues && (
+                      <h4 className={`text-sm font-semibold text-green-800`}>
+                        ✅ Looks Good!"
+                      </h4>
+                    )}
+                  </div>
+                  <div
+                    className={`text-sm max-h-[100px] overflow-y-auto prose prose-sm ${
+                      reviewResult.hasIssues
+                        ? "text-yellow-700"
+                        : "text-green-700"
+                    }`}
+                  >
+                    <ReactMarkdown>{reviewResult.review}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
+
+              <DialogFooter className="gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
                     setIsEditing(false);
                     setEditedPlan(revenuePlan || "");
+                    setReviewResult(null);
                   }}
                   data-testid="revenue-plan-cancel-button"
                 >
                   Cancel
                 </Button>
+
+                <Button
+                  type="button"
+                  variant={reviewResult ? "outline" : "default"}
+                  onClick={handleReview}
+                  disabled={!isContentSufficient || isReviewing}
+                  data-testid="revenue-plan-review-button"
+                  className={
+                    !isContentSufficient || isReviewing
+                      ? "opacity-50 cursor-not-allowed"
+                      : reviewResult
+                        ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800"
+                        : "bg-blue-600 hover:bg-blue-700 text-white"
+                  }
+                >
+                  {isReviewing
+                    ? "Reviewing..."
+                    : reviewResult
+                      ? "Review Again"
+                      : "Review"}
+                </Button>
+
                 <Button
                   type="button"
                   onClick={handleSave}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !reviewResult}
                   data-testid="revenue-plan-save-button"
+                  variant={reviewResult?.hasIssues ? "destructive" : "default"}
+                  className={
+                    !reviewResult ? "opacity-50 cursor-not-allowed" : ""
+                  }
                 >
-                  {isSubmitting ? "Saving..." : "Save"}
+                  {isSubmitting
+                    ? "Saving..."
+                    : !reviewResult
+                      ? "Review Required First"
+                      : reviewResult?.hasIssues
+                        ? "Override Review & Save"
+                        : "Save Plan"}
                 </Button>
               </DialogFooter>
             </div>

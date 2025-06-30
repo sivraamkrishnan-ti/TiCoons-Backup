@@ -579,4 +579,155 @@ test.describe("Milestones", () => {
       path: "test-results/investor-milestone-permissions.png",
     });
   });
+
+  test("admin can manage all milestones regardless of trilovation ownership", async ({
+    page,
+  }) => {
+    // First, log out the current user
+    await page.getByRole("button", { name: "Logout" }).click();
+
+    // Wait for redirect to login page
+    await page.waitForURL("**/login");
+
+    // Create an admin user
+    const admin = await createTestUser(page, roles.admin);
+
+    // Create a test milestone using the baseClient (admin privileges)
+    const { data: milestone, error: milestoneError } = await baseClient
+      .from("milestones")
+      .insert({
+        trilovation_id: trilovation.id,
+        title: "Admin Test Milestone",
+        beneficiary: "System Admin",
+        benefit: "Administrative oversight",
+        due_date: new Date().toISOString(),
+        completed: false,
+      } satisfies Database["public"]["Tables"]["milestones"]["Insert"])
+      .select()
+      .single();
+
+    if (milestoneError || !milestone) {
+      throw new Error("Failed to create test milestone");
+    }
+
+    // Navigate to the home page
+    await page.goto("/");
+
+    // Wait for welcome message and graph to load
+    await expect(page.getByText(`Welcome, ${admin.username}`)).toBeVisible();
+    const reactFlow = page.locator('[data-testid="react-flow"]');
+    await expect(reactFlow).toBeVisible();
+
+    // Wait for the viewport to be visible
+    const reactFlowViewport = page.locator(".react-flow__viewport");
+    await expect(reactFlowViewport).toBeVisible();
+
+    // Find our specific trilovation node and click its Milestones button
+    const trilovationNodeId = `trilovation-${trilovation.id}`;
+    const trilovationNode = page.locator(
+      `[data-testid="${trilovationNodeId}"]`
+    );
+    await expect(trilovationNode).toBeVisible({ timeout: 30000 });
+
+    // Click the Milestones button using test ID and force option
+    await page
+      .locator(
+        `[data-testid="trilovation-${trilovationNodeId}-milestones-button"]`
+      )
+      .click({ force: true });
+
+    // First wait for the dialog to be mounted in the DOM
+    await page.waitForSelector('[data-testid="milestone-modal-content"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+
+    // Then wait for it to become visible
+    const dialog = page.locator('[data-testid="milestone-modal-content"]');
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+
+    // Wait for table to be visible
+    await dialog.locator("table").waitFor({ state: "visible", timeout: 10000 });
+
+    // Verify milestone is visible
+    await expect(dialog.getByText("Admin Test Milestone")).toBeVisible({
+      timeout: 15000,
+    });
+
+    // Verify Add New button is enabled for admin
+    const addNewButton = dialog.getByRole("button", { name: /Add New/ });
+    await expect(addNewButton).toBeEnabled();
+
+    // Verify Edit button is enabled for admin
+    const editButton = dialog.locator("button.bg-blue-50.text-blue-700");
+    await expect(editButton).toBeEnabled();
+
+    // Verify Complete button is enabled for admin
+    const completeButton = dialog.locator("button.bg-green-50.text-green-700");
+    await expect(completeButton).toBeEnabled();
+
+    // Test creating a new milestone as admin
+    await addNewButton.click();
+
+    // Fill in the form
+    await page
+      .getByTestId("milestone-title-input")
+      .fill("Admin Created Milestone");
+    await page.getByTestId("milestone-beneficiary-input").fill("All Users");
+    await page
+      .getByTestId("milestone-benefit-input")
+      .fill("System-wide improvement by admin");
+
+    // Submit the form
+    await page.getByTestId("milestone-submit-button").click();
+
+    // Wait for success message
+    await expect(
+      page.locator("div.text-sm.opacity-90", {
+        hasText: "Milestone created successfully",
+      })
+    ).toBeVisible();
+
+    // Verify the milestone appears in the list
+    await expect(page.getByText("Admin Created Milestone")).toBeVisible();
+
+    // Test editing an existing milestone as admin
+    await page.getByTestId("milestone-edit-button").first().click();
+
+    // Update the title
+    const titleInput = page.getByTestId("milestone-title-input");
+    await titleInput.clear();
+    await titleInput.fill("Updated by Admin");
+
+    // Submit the edit form
+    await page.getByTestId("milestone-submit-button").click();
+
+    // Wait for success message
+    await expect(
+      page.locator("div.text-sm.opacity-90", {
+        hasText: "Milestone updated successfully",
+      })
+    ).toBeVisible();
+
+    // Verify the updated milestone appears
+    await expect(page.getByText("Updated by Admin")).toBeVisible();
+
+    // Take a screenshot of the admin capabilities
+    await page.screenshot({
+      path: "test-results/admin-milestone-permissions.png",
+    });
+
+    // Verify in database that admin created milestones
+    const { data: milestones } = await baseClient
+      .from("milestones")
+      .select()
+      .eq("trilovation_id", trilovation.id);
+
+    expect(milestones).toHaveLength(2); // Original + admin created
+    const adminCreated = milestones?.find(
+      (m) => m.title === "Admin Created Milestone"
+    );
+    expect(adminCreated).toBeDefined();
+    expect(adminCreated?.beneficiary).toBe("All Users");
+  });
 });
