@@ -43,6 +43,7 @@ import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DialogFooter } from "@/components/ui/dialog";
 import { fetchTicoonTrilovation } from "@/lib/supabase-helpers";
+import ReactMarkdown from "react-markdown";
 
 type Milestone = Database["public"]["Tables"]["milestones"]["Row"];
 
@@ -250,7 +251,93 @@ function AddMilestoneForm({
   const [dueDate, setDueDate] = useState<Date | undefined>(new Date());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewResult, setReviewResult] = useState<{
+    hasIssues: boolean;
+    review: string;
+  } | null>(null);
   const { showToast } = useToast();
+
+  // Check if all required fields are filled
+  const isFormComplete =
+    title.trim() && beneficiary.trim() && benefit.trim() && dueDate;
+
+  // Clear review when form fields change
+  useEffect(() => {
+    if (reviewResult) {
+      setReviewResult(null);
+    }
+    // Note: reviewResult is intentionally excluded from deps to prevent infinite loop
+    // We want to clear review when form fields change, not when reviewResult changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, beneficiary, benefit, dueDate]);
+
+  const handleReview = async () => {
+    if (!isFormComplete || !dueDate) return;
+
+    try {
+      setIsReviewing(true);
+
+      // Get the current session token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("No authentication token available");
+      }
+
+      // Create a temporary milestone object for review
+      const tempMilestone = {
+        id: "temp",
+        trilovation_id: trilovationId,
+        title,
+        beneficiary,
+        benefit,
+        due_date: dueDate.toISOString(),
+        completed: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      // Call the review API
+      const response = await fetch("/api/review-milestone", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ milestone: tempMilestone }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to review milestone");
+      }
+
+      if (result.success) {
+        setReviewResult({
+          hasIssues: result.hasIssues,
+          review: result.review,
+        });
+
+        showToast({
+          title: "Review Complete",
+          description: result.hasIssues
+            ? "Issues found - please review"
+            : "Milestone looks good!",
+          variant: result.hasIssues ? "destructive" : "default",
+        });
+      } else {
+        throw new Error("No review content received");
+      }
+    } catch (error) {
+      console.error("Error getting AI review:", error);
+      showToast(handleError(error));
+    } finally {
+      setIsReviewing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,6 +376,7 @@ function AddMilestoneForm({
       setBeneficiary("");
       setBenefit("");
       setDueDate(new Date());
+      setReviewResult(null);
 
       // Call onSuccess to update the list
       onSuccess?.();
@@ -370,7 +458,47 @@ function AddMilestoneForm({
         </Popover>
       </div>
 
-      <DialogFooter>
+      {/* Review Result */}
+      {reviewResult && (
+        <div
+          className={`p-4 rounded-lg border ${
+            reviewResult.hasIssues
+              ? "bg-yellow-50 border-yellow-200"
+              : "bg-green-50 border-green-200"
+          }`}
+        >
+          <div className="flex justify-between items-start mb-2">
+            <h4
+              className={`text-sm font-semibold ${
+                reviewResult.hasIssues ? "text-yellow-800" : "text-green-800"
+              }`}
+            >
+              {reviewResult.hasIssues ? "⚠️ Issues Found" : "✅ Looks Good!"}
+            </h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setReviewResult(null)}
+              className={`p-1 h-auto ${
+                reviewResult.hasIssues
+                  ? "text-yellow-600 hover:text-yellow-800"
+                  : "text-green-600 hover:text-green-800"
+              }`}
+            >
+              ×
+            </Button>
+          </div>
+          <div
+            className={`text-sm max-h-[100px] overflow-y-auto prose prose-sm ${
+              reviewResult.hasIssues ? "text-yellow-700" : "text-green-700"
+            }`}
+          >
+            <ReactMarkdown>{reviewResult.review}</ReactMarkdown>
+          </div>
+        </div>
+      )}
+
+      <DialogFooter className="gap-2">
         <Button
           type="button"
           variant="outline"
@@ -379,12 +507,40 @@ function AddMilestoneForm({
         >
           Cancel
         </Button>
+
+        <Button
+          type="button"
+          variant={reviewResult ? "outline" : "default"}
+          onClick={handleReview}
+          disabled={!isFormComplete || isReviewing}
+          data-testid="milestone-review-button"
+          className={`${
+            reviewResult
+              ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800"
+              : "bg-blue-600 hover:bg-blue-700 text-white"
+          } disabled:opacity-50`}
+        >
+          {isReviewing
+            ? "Reviewing..."
+            : reviewResult
+              ? "Review Again"
+              : "Review"}
+        </Button>
+
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !reviewResult}
           data-testid="milestone-submit-button"
+          variant={reviewResult?.hasIssues ? "destructive" : "default"}
+          className={!reviewResult ? "opacity-50 cursor-not-allowed" : ""}
         >
-          {isSubmitting ? "Creating..." : "Create Milestone"}
+          {isSubmitting
+            ? "Creating..."
+            : !reviewResult
+              ? "Review Required First"
+              : reviewResult?.hasIssues
+                ? "Override Review & Create"
+                : "Create Milestone"}
         </Button>
       </DialogFooter>
     </form>
@@ -402,7 +558,89 @@ function EditMilestoneForm({
   const [dueDate, setDueDate] = useState<Date>(new Date(milestone.due_date));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewResult, setReviewResult] = useState<{
+    hasIssues: boolean;
+    review: string;
+  } | null>(null);
   const { showToast } = useToast();
+
+  // Check if all required fields are filled
+  const isFormComplete =
+    title.trim() && beneficiary.trim() && benefit.trim() && dueDate;
+
+  // Clear review when form fields change
+  useEffect(() => {
+    if (reviewResult) {
+      setReviewResult(null);
+    }
+    // Note: reviewResult is intentionally excluded from deps to prevent infinite loop
+    // We want to clear review when form fields change, not when reviewResult changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, beneficiary, benefit, dueDate]);
+
+  const handleReview = async () => {
+    if (!isFormComplete || !dueDate) return;
+
+    try {
+      setIsReviewing(true);
+
+      // Get the current session token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("No authentication token available");
+      }
+
+      // Create an updated milestone object for review
+      const updatedMilestone = {
+        ...milestone,
+        title,
+        beneficiary,
+        benefit,
+        due_date: dueDate.toISOString(),
+      };
+
+      // Call the review API
+      const response = await fetch("/api/review-milestone", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ milestone: updatedMilestone }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to review milestone");
+      }
+
+      if (result.success) {
+        setReviewResult({
+          hasIssues: result.hasIssues,
+          review: result.review,
+        });
+
+        showToast({
+          title: "Review Complete",
+          description: result.hasIssues
+            ? "Issues found - please review"
+            : "Milestone looks good!",
+          variant: result.hasIssues ? "destructive" : "default",
+        });
+      } else {
+        throw new Error("No review content received");
+      }
+    } catch (error) {
+      console.error("Error getting AI review:", error);
+      showToast(handleError(error));
+    } finally {
+      setIsReviewing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -439,6 +677,7 @@ function EditMilestoneForm({
         variant: "default",
       });
 
+      setReviewResult(null);
       onSuccess?.();
     } catch (error) {
       console.error("Error updating milestone:", error);
@@ -518,7 +757,33 @@ function EditMilestoneForm({
         </Popover>
       </div>
 
-      <DialogFooter>
+      {/* Review Result */}
+      {reviewResult && (
+        <div
+          className={`p-4 rounded-lg border ${
+            reviewResult.hasIssues
+              ? "bg-yellow-50 border-yellow-200"
+              : "bg-green-50 border-green-200"
+          }`}
+        >
+          <div className="flex justify-between items-start mb-2">
+            {!reviewResult.hasIssues && (
+              <h4 className={`text-sm font-semibold text-green-800`}>
+                ✅ Looks Good!
+              </h4>
+            )}
+          </div>
+          <div
+            className={`text-sm max-h-[100px] overflow-y-auto prose prose-sm ${
+              reviewResult.hasIssues ? "text-yellow-700" : "text-green-700"
+            }`}
+          >
+            <ReactMarkdown>{reviewResult.review}</ReactMarkdown>
+          </div>
+        </div>
+      )}
+
+      <DialogFooter className="gap-2">
         <Button
           type="button"
           variant="outline"
@@ -527,12 +792,40 @@ function EditMilestoneForm({
         >
           Cancel
         </Button>
+
+        <Button
+          type="button"
+          variant={reviewResult ? "outline" : "default"}
+          onClick={handleReview}
+          disabled={!isFormComplete || isReviewing}
+          data-testid="milestone-review-edit-button"
+          className={`${
+            reviewResult
+              ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800"
+              : "bg-blue-600 hover:bg-blue-700 text-white"
+          } disabled:opacity-50`}
+        >
+          {isReviewing
+            ? "Reviewing..."
+            : reviewResult
+              ? "Review Again"
+              : "Review"}
+        </Button>
+
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !reviewResult}
           data-testid="milestone-submit-edit-button"
+          variant={reviewResult?.hasIssues ? "destructive" : "default"}
+          className={!reviewResult ? "opacity-50 cursor-not-allowed" : ""}
         >
-          {isSubmitting ? "Updating..." : "Update Milestone"}
+          {isSubmitting
+            ? "Updating..."
+            : !reviewResult
+              ? "Review Required First"
+              : reviewResult?.hasIssues
+                ? "Override Review & Update"
+                : "Update Milestone"}
         </Button>
       </DialogFooter>
     </form>
@@ -737,8 +1030,8 @@ export function MilestoneModal({
       <DialogContent
         className={
           showAddNew || editingMilestone
-            ? "sm:max-w-[500px]"
-            : "sm:max-w-[1200px]"
+            ? "sm:max-w-[700px]"
+            : "sm:max-w-[1400px]"
         }
         data-testid="milestone-modal-content"
         onPointerDownCapture={(e) => {
