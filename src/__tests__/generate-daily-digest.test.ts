@@ -20,7 +20,7 @@ describe("Generate Daily Digest API", () => {
       expect(data.success).toBe(true);
       expect(data.digest).toBeDefined();
       expect(data.metrics).toBeDefined();
-      expect(data.metrics).toHaveLength(10);
+      expect(data.metrics).toHaveLength(11);
 
       // Check all ten metrics are present (CEO metrics disabled until DB migrations are applied)
       const metricNames = data.metrics.map(
@@ -36,6 +36,7 @@ describe("Generate Daily Digest API", () => {
       expect(metricNames).toContain("Members Left");
       expect(metricNames).toContain("New CEO Appointments");
       expect(metricNames).toContain("CEO Removals");
+      expect(metricNames).toContain("CEO History Events");
 
       // Verify structure of each metric
       data.metrics.forEach((metric: BusinessMetricResult) => {
@@ -62,6 +63,6 @@ describe("Generate Daily Digest API", () => {
       expect(data.webhookUrl).toBe("https://test.webhook.com");
       expect(data.generatedAt).toBeDefined();
     },
-    30000
-  ); // 30 second timeout for LLM API calls
+    60000
+  ); // 60 second timeout for LLM API calls
 });
