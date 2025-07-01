@@ -623,14 +623,6 @@ function EditMilestoneForm({
           hasIssues: result.hasIssues,
           review: result.review,
         });
-
-        showToast({
-          title: "Review Complete",
-          description: result.hasIssues
-            ? "Issues found - please review"
-            : "Milestone looks good!",
-          variant: result.hasIssues ? "destructive" : "default",
-        });
       } else {
         throw new Error("No review content received");
       }
