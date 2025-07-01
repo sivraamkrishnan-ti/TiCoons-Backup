@@ -11,7 +11,7 @@ const bedrockClient = new BedrockRuntimeClient({
   region: process.env.AWS_REGION || "us-east-1",
 });
 
-const DEFAULT_MODEL = "us.anthropic.claude-opus-4-20250514-v1:0";
+const DEFAULT_MODEL = "us.anthropic.claude-3-5-sonnet-20241022-v2:0";
 
 // Initialize Supabase client with service role key for server-side operations
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -98,14 +98,6 @@ Does the title quantify an achievement based on real user adoption and verificat
 
 Benefit: 
 Does it provide a compelling reason for users to use the capability.
-
-Role:
-Does it describe a Role or the name of a person.
-Bad example: User - could be any type of user
-Good example: Sales staff
-Good example: Michael
-Bad example: Customer
-
 
 Role:
 Does it describe a Role or the name of a person.
