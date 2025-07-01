@@ -391,7 +391,7 @@ function AddMilestoneForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="title">Title</Label>
+        <Label htmlFor="title">Measurable outcome</Label>
         <Input
           id="title"
           value={title}
@@ -682,7 +682,7 @@ function EditMilestoneForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="title">Title</Label>
+        <Label htmlFor="title">Measurable outcome</Label>
         <Input
           id="title"
           value={title}
@@ -1143,7 +1143,7 @@ export function MilestoneModal({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Title</TableHead>
+                    <TableHead>Measurable outcome</TableHead>
                     <TableHead>Beneficiary</TableHead>
                     <TableHead>Benefit</TableHead>
                     <TableHead>Due Date</TableHead>

@@ -88,8 +88,8 @@ async function reviewMilestoneWithLLM(
     const prompt = `You are a business consultant reviewing a planned milestone for a startup company.  The company wants developers to focus on true value generated and not on busy-work and therefore wants the milestones to be written carefully, clearly stating the objective as value achieved. It wants to discourage these being like user stories.
 
 Please review the provided milestone on the following parameters:
-Title:
-Does the title quantify an achievement based on real user adoption and verification that they benefited, rather than describe work done? 
+Measurable outcome:
+Does the Measurable outcome quantify an achievement based on real user adoption and verification that they benefited, rather than describe work done? 
   Bad example: "Login feature released"
   Good example: "25 users have logged in without help from support" Here the fact that 25 users have used the feature without help from support proves adoption and value
   Bad example: "Admins complete data analysis in under 5 minutes using dashboard filters." Not specific enough, doesn't specify how many or which admins.
@@ -114,7 +114,7 @@ IMPORTANT: Start your response with either "✅ LOOKS GOOD" if the milestone is 
 Don't nit pick, look for major violations of the spirit of milestones as described above. Keep your response concise, opinionated, and actionable. Only discuss issues, there is no need to say what is fine or which checks pass.
 
 The milestone is:
-Title: ${milestone.title}
+Measurable outcome: ${milestone.title}
 Beneficiary: ${milestone.beneficiary}
 Benefit: ${milestone.benefit}
 Due Date: ${new Date(milestone.due_date).toLocaleDateString()}
