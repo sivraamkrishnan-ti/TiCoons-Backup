@@ -226,37 +226,7 @@ export async function POST(
       }
     }
 
-    // Step 4: Verify user has access to this milestone's trilovation
-    const { data: ticoonTrilovation } = await supabase
-      .from("ticoon_trilovations")
-      .select("*")
-      .eq("trilovation_id", milestone.trilovation_id)
-      .eq("ticoon_id", userId)
-      .single();
-
-    const { data: investments } = await supabase
-      .from("investments")
-      .select("*")
-      .eq("trilovation_id", milestone.trilovation_id)
-      .eq("investor_id", userId);
-
-    const hasAccess = Boolean(
-      ticoonTrilovation || (investments && investments.length > 0)
-    );
-
-    if (!hasAccess) {
-      return NextResponse.json(
-        {
-          success: false,
-          hasIssues: false,
-          review: "",
-          error: "Access denied to this milestone",
-        },
-        { status: 403 }
-      );
-    }
-
-    // Step 5: Generate review using LLM
+    // Step 4: Generate review using LLM (access verification removed)
     console.log("Generating milestone review...");
     const reviewResult = await reviewMilestoneWithLLM(milestone);
 

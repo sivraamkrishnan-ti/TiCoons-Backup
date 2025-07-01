@@ -184,38 +184,7 @@ export async function POST(
       );
     }
 
-    // Step 3: Verify user has access to this trilovation
-    const { data: ticoonTrilovation } = await supabase
-      .from("ticoon_trilovations")
-      .select("*")
-      .eq("trilovation_id", trilovationId)
-      .eq("ticoon_id", userId)
-      .single();
-
-    // Check if user is admin
-    const { data: userProfile } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", userId)
-      .single();
-
-    const isAdmin = userProfile?.role === "admin";
-    const hasAccess = Boolean(ticoonTrilovation) || isAdmin;
-
-    if (!hasAccess) {
-      return NextResponse.json(
-        {
-          success: false,
-          hasIssues: false,
-          review: "",
-          error:
-            "Access denied. Only TiCoons and Admins can review revenue plans for this trilovation.",
-        },
-        { status: 403 }
-      );
-    }
-
-    // Step 4: Review with LLM
+    // Step 3: Review with LLM
     const { review, hasIssues } = await reviewRevenuePlanWithLLM(revenuePlan);
 
     console.log("Revenue plan review completed successfully");
