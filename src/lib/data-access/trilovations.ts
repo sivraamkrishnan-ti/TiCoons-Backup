@@ -135,6 +135,32 @@ type MemberLeft = {
   trilovation_name: string;
   left_at: string;
 };
+
+type CEOAppointment = {
+  trilovation_id: string;
+  trilovation_name: string;
+  user_id: string;
+  user_name: string;
+  appointed_at: string;
+};
+
+type CEORemoval = {
+  trilovation_id: string;
+  trilovation_name: string;
+  user_id: string;
+  user_name: string;
+  event_type: string;
+  event_reason: string;
+  removed_at: string;
+};
+
+// CEO removal event types are reused across the codebase – define them once to avoid typos.
+export const CEO_REMOVAL_EVENT_TYPES = [
+  "REMOVED_BANKRUPTCY",
+  "REMOVED_SUCCESSION",
+  "REMOVED_MANUAL",
+] as const;
+
 // Data access functions that return clean data and handle errors internally
 export async function getActiveTrilovations(): Promise<ActiveTrilovation[]> {
   const supabase = getSupabaseClient();
@@ -704,6 +730,142 @@ export async function getYesterdayMembersLeft(): Promise<MemberLeft[]> {
   } catch (error) {
     throw new Error(
       `Failed to fetch yesterday's members who left: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+  }
+}
+
+export async function getYesterdayCEOAppointments(): Promise<CEOAppointment[]> {
+  // Calculate yesterday's date range in UTC
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
+
+  try {
+    const supabase = getSupabaseClient();
+
+    // Get 'APPOINTED' events from ceo_history from yesterday
+    const { data, error } = await supabase
+      .from("ceo_history")
+      .select(
+        `
+        trilovation_id,
+        user_id,
+        created_at,
+        trilovations (
+          name
+        ),
+        users (
+          full_name
+        )
+      `
+      )
+      .eq("event_type", "APPOINTED")
+      .gte("created_at", startOfYesterday.toISOString())
+      .lte("created_at", endOfYesterday.toISOString());
+
+    if (error) {
+      throw new Error(
+        `Failed to fetch yesterday's CEO appointments: ${error.message}`
+      );
+    }
+
+    if (!data) {
+      return [];
+    }
+
+    // Transform the data to our clean type
+    const result: CEOAppointment[] = data
+      .map((appointment) => {
+        if (
+          !appointment.trilovations ||
+          !appointment.users ||
+          !appointment.user_id
+        ) {
+          return null;
+        }
+        return {
+          trilovation_id: appointment.trilovation_id,
+          trilovation_name: appointment.trilovations.name,
+          user_id: appointment.user_id,
+          user_name: appointment.users.full_name,
+          appointed_at: appointment.created_at,
+        };
+      })
+      .filter(
+        (result): result is NonNullable<typeof result> => result !== null
+      );
+
+    return result;
+  } catch (error) {
+    throw new Error(
+      `Failed to process yesterday's CEO appointments: ${error instanceof Error ? error.message : "Unknown error"}`
+    );
+  }
+}
+
+export async function getYesterdayCEORemovals(): Promise<CEORemoval[]> {
+  // Calculate yesterday's date range in UTC
+  const { start: startOfYesterday, end: endOfYesterday } =
+    getYesterdayRangeUTC();
+
+  try {
+    const supabase = getSupabaseClient();
+
+    // Get removal events from ceo_history from yesterday
+    const { data, error } = await supabase
+      .from("ceo_history")
+      .select(
+        `
+        trilovation_id,
+        user_id,
+        event_type,
+        event_reason,
+        created_at,
+        trilovations (
+          name
+        ),
+        users (
+          full_name
+        )
+      `
+      )
+      .in("event_type", CEO_REMOVAL_EVENT_TYPES)
+      .gte("created_at", startOfYesterday.toISOString())
+      .lte("created_at", endOfYesterday.toISOString());
+
+    if (error) {
+      throw new Error(
+        `Failed to fetch yesterday's CEO removals: ${error.message}`
+      );
+    }
+
+    if (!data) {
+      return [];
+    }
+
+    // Transform the data to our clean type
+    const result: CEORemoval[] = data
+      .map((removal) => {
+        if (!removal.trilovations || !removal.users || !removal.user_id) {
+          return null;
+        }
+        return {
+          trilovation_id: removal.trilovation_id,
+          trilovation_name: removal.trilovations.name,
+          user_id: removal.user_id,
+          user_name: removal.users.full_name,
+          event_type: removal.event_type,
+          event_reason: removal.event_reason || "No reason provided",
+          removed_at: removal.created_at,
+        };
+      })
+      .filter(
+        (result): result is NonNullable<typeof result> => result !== null
+      );
+
+    return result;
+  } catch (error) {
+    throw new Error(
+      `Failed to process yesterday's CEO removals: ${error instanceof Error ? error.message : "Unknown error"}`
     );
   }
 }
