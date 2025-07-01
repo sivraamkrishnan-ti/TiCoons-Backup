@@ -105,7 +105,7 @@ async function formatDigestWithLLM(
   • Keep bullet lists brief, use one-line items, and keep the entire message under 4000 characters.
 
   Make the tone playful and motivational. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate 
-  excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable
+  excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
   `;
 
   try {
