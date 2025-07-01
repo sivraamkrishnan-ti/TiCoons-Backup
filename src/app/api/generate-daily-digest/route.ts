@@ -13,7 +13,11 @@ import { getNewMembersJoined } from "@/lib/business-metrics/new-members-joined";
 import { getMembersLeft } from "@/lib/business-metrics/members-left";
 import { getNewCEOAppointments } from "@/lib/business-metrics/new-ceo-appointments";
 import { getCEORemovals } from "@/lib/business-metrics/ceo-removals";
+import { getCEOHistoryEvents } from "@/lib/business-metrics/ceo-history-events";
 import type { BusinessMetricResult } from "@/lib/business-metrics/types";
+import { getActiveTrilovations } from "@/lib/data-access/trilovations";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 
 /**
  * Generate Daily Digest API Endpoint
@@ -50,7 +54,8 @@ const DEFAULT_MODEL = "us.anthropic.claude-opus-4-20250514-v1:0";
  * Call LLM to format the business metrics into a polished daily digest
  */
 async function formatDigestWithLLM(
-  allMetrics: BusinessMetricResult[]
+  allMetrics: BusinessMetricResult[],
+  activeTrilovationsReference: string
 ): Promise<string> {
   const TIER1_METRICS = [
     "New Trilovations Established",
@@ -59,6 +64,7 @@ async function formatDigestWithLLM(
     "Trilovations in Trouble",
     "New CEO Appointments",
     "CEO Removals",
+    "CEO History Events",
   ];
 
   // Heuristic to check if a metric has actual data, as we can't see the `data` property directly.
@@ -86,6 +92,9 @@ async function formatDigestWithLLM(
     .map((metric) => `**${metric.metric}**: ${metric.summary}`)
     .join("\n\n")}
 
+  Here is reference information about each current **ACTIVE Trilovation** (description, members, capital). You can leverage this context when crafting the digest, but you don't need to copy it verbatim – reference it to make the update richer, tag Trilovations or TiCoons where relevant, and keep the final output concise.
+
+  ${activeTrilovationsReference}
 
   You need to create a concise, engaging digest that will be posted to a Google Chat room.
 
@@ -118,8 +127,7 @@ async function formatDigestWithLLM(
       accept: "application/json",
       body: JSON.stringify(payload),
     });
-
-    console.log("Formatting digest with LLM...");
+    console.log(`Prompt: ${prompt}`);
     const response = await bedrockClient.send(command);
     const responseBody = JSON.parse(new TextDecoder().decode(response.body));
     console.log("Response body:", responseBody);
@@ -194,6 +202,78 @@ async function sendToGoogleChat(
   }
 }
 
+/**
+ * Build a reference text block describing every ACTIVE trilovation with its
+ * description, member names, and current capital. This is fed to the LLM as
+ * context so it can weave richer stories.
+ */
+async function buildActiveTrilovationsReference(): Promise<string> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.warn(
+        "Missing Supabase environment variables – skipping active trilovations reference block."
+      );
+      return "";
+    }
+
+    const supabase = createClient<Database>(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
+
+    // 1. Fetch all active trilovations (includes description & capital)
+    const activeTrilovations = await getActiveTrilovations();
+
+    if (activeTrilovations.length === 0) {
+      return "No active trilovations found.";
+    }
+
+    // Define a helper type for the member query result once.
+    type MemberRow = { users: { full_name: string } };
+
+    // 2. For each trilovation fetch its members (names)
+    const trilovationDetails = await Promise.all(
+      activeTrilovations.map(async (t) => {
+        const { data: membersData, error } = await supabase
+          .from("ticoon_trilovations")
+          .select("users!inner(full_name)")
+          .eq("trilovation_id", t.id);
+
+        if (error) {
+          console.error(
+            `Failed to fetch members for trilovation ${t.name}:`,
+            error
+          );
+        }
+
+        const members =
+          (membersData as MemberRow[] | null)?.map((m) => m.users.full_name) ||
+          [];
+
+        const capital = t.current_funds ?? 0;
+        const membersList =
+          members.length > 0 ? members.join(", ") : "No members";
+        const description = t.description ?? "No description";
+
+        return `• ${t.name}: ${description}\n  Members (${members.length}): ${membersList}\n  Capital: $${capital.toLocaleString()}`;
+      })
+    );
+
+    return trilovationDetails.join("\n\n");
+  } catch (error) {
+    console.error(
+      "Error building active trilovations reference for LLM:",
+      error
+    );
+    return "";
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     console.log("Starting daily digest generation...");
@@ -224,18 +304,23 @@ export async function POST(request: NextRequest) {
       getMembersLeft(),
       getNewCEOAppointments(),
       getCEORemovals(),
+      getCEOHistoryEvents(),
       // Future metrics would be added here as parallel promises:
       // getInvestmentMetrics(),
     ]);
 
     console.log("Business metrics extracted:", businessMetrics.length);
 
-    // Step 2: Format digest using LLM
-    console.log("Formatting digest with LLM...");
-    const formattedDigest = await formatDigestWithLLM(businessMetrics);
+    // Step 2a: Collect reference information about all active trilovations
+    const activeTrilovationsRef = await buildActiveTrilovationsReference();
+
+    // Step 2b: Format digest using LLM, now with the reference context
+    const formattedDigest = await formatDigestWithLLM(
+      businessMetrics,
+      activeTrilovationsRef
+    );
 
     console.log("Daily digest generated successfully");
-    console.log(`Webhook URL: ${webhookUrl}`);
 
     // Step 3: Send to Google Chat if webhook URL is available and capture the result
     let chatNotification: ChatNotificationResult | null = null;
@@ -249,6 +334,7 @@ export async function POST(request: NextRequest) {
       metrics: businessMetrics,
       webhookUrl: webhookUrl || null,
       chatNotification,
+      activeTrilovationsRef,
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {

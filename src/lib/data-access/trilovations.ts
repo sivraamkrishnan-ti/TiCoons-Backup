@@ -54,6 +54,8 @@ type RevenueEntryWithNestedData = {
 type ActiveTrilovation = {
   id: string;
   name: string;
+  /** A short marketing description of the Trilovation. Optional because some tests mock the object without it. */
+  description?: string | null;
   current_funds: number;
   daily_cost: number;
   status: Database["public"]["Enums"]["trilovation_status"];
@@ -166,7 +168,7 @@ export async function getActiveTrilovations(): Promise<ActiveTrilovation[]> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from("trilovations")
-    .select("id, name, current_funds, daily_cost, status")
+    .select("id, name, description, current_funds, daily_cost, status")
     .eq("status", "ACTIVE");
 
   if (error) {
