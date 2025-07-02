@@ -8,6 +8,7 @@ frontend:
       commands:
         - env | grep -e NEXT_PUBLIC_ >> .env.production
         - env | grep -e SUPABASE_ >> .env.production
+        - env | grep -e GOOGLE_CHAT_WEBHOOK_URL >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

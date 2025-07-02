@@ -96,16 +96,16 @@ async function formatDigestWithLLM(
 
   ${activeTrilovationsReference}
 
-  You need to create a concise, engaging digest that will be posted to a Google Chat room.
+  You need to create a concise (150-200 words), engaging digest that will be posted to a Google Chat room.
 
   === GOOGLE CHAT FORMATTING RULES ===
-  • Google Chat supports only a limited subset of Markdown: **bold**, *italic*, monospace, ~~strikethrough~~, and hyphen (-) bullet lists.
+  • Google Chat supports only a limited subset of Markdown: *bold*, _italic_, monospace, ~~strikethrough~~, and hyphen (-) bullet lists.
   • DO NOT use heading markers (#, ##, etc.), HTML, code fences, tables, or any other unsupported markup.
-  • Use emojis and **bold** text for section headers instead of markdown headings.
-  • Keep bullet lists brief, use one-line items, and keep the entire message under 4000 characters.
+  • Use emojis and *bold* text for section headers instead of markdown headings.
+  • Keep bullet lists brief, use one-line items
+  ================================
 
-  Make the tone playful and motivational. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate 
-  excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
+  Make the tone playful and motivational. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
   `;
 
   try {
