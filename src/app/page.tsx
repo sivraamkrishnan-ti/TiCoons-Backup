@@ -234,10 +234,24 @@ export default function Home() {
         investorsCount: investors.length,
       });
 
-      // Sort trilovations by current_funds in ascending order
-      const sortedTrilovations = filteredTrilovations.sort(
-        (a, b) => a.current_funds - b.current_funds
+      // Sort trilovations with user's linked trilovations first, then alphabetically
+      const userLinkedTrilovationIds = new Set(
+        ticoonTrilovations
+          .filter((tt) => tt.ticoon_id === dbUser.id)
+          .map((tt) => tt.trilovation_id)
       );
+
+      const sortedTrilovations = filteredTrilovations.sort((a, b) => {
+        const aIsUserLinked = userLinkedTrilovationIds.has(a.id);
+        const bIsUserLinked = userLinkedTrilovationIds.has(b.id);
+
+        // Primary sort: user's trilovations first
+        if (aIsUserLinked && !bIsUserLinked) return -1;
+        if (!aIsUserLinked && bIsUserLinked) return 1;
+
+        // Secondary sort: alphabetical by name
+        return a.name.localeCompare(b.name);
+      });
 
       // Create nodes with sorted positions
       const ticoonStartX = 100;
