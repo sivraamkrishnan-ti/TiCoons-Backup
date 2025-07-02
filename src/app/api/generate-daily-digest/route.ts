@@ -49,6 +49,7 @@ const bedrockClient = new BedrockRuntimeClient({
 });
 
 const DEFAULT_MODEL = "us.anthropic.claude-opus-4-20250514-v1:0";
+//const DEFAULT_MODEL = "us.anthropic.claude-3-5-sonnet-20241022-v2:0";
 
 /**
  * Call LLM to format the business metrics into a polished daily digest
@@ -139,18 +140,9 @@ async function formatDigestWithLLM(
 
     return formattedDigest;
   } catch (error) {
-    console.error("Error formatting digest with LLM:", error);
-    // Fallback to basic formatting if LLM fails
-    const fallback = `TiCoons Daily Business Digest - ${new Date().toLocaleDateString()}
-
-Executive Summary:
-${allMetrics.map((m) => m.summary).join("\n")}
-
-This digest was generated automatically. Please review the metrics above for any required actions.
-
---
-TiCoons Business Intelligence`;
-    return fallback;
+    throw new Error("Failed to generate digest using the LLM", {
+      cause: error,
+    });
   }
 }
 
