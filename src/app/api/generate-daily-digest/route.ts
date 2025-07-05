@@ -49,7 +49,7 @@ const bedrockClient = new BedrockRuntimeClient({
 });
 
 const DEFAULT_MODEL = "us.anthropic.claude-opus-4-20250514-v1:0";
-//const DEFAULT_MODEL = "us.anthropic.claude-3-5-sonnet-20241022-v2:0";
+//const DEFAULT_MODEL = "us.anthropic.claude-3-7-sonnet-20250219-v1:0";
 
 /**
  * Call LLM to format the business metrics into a polished daily digest

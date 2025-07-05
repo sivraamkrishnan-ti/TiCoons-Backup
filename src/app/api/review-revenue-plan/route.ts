@@ -11,7 +11,7 @@ const bedrockClient = new BedrockRuntimeClient({
   region: process.env.AWS_REGION || "us-east-1",
 });
 
-const DEFAULT_MODEL = "us.anthropic.claude-opus-4-20250514-v1:0";
+const DEFAULT_MODEL = "us.anthropic.claude-3-7-sonnet-20250219-v1:0";
 
 // Initialize Supabase client with service role key for server-side operations
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
