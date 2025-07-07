@@ -99,14 +99,16 @@ export function TrilovationContributionsPieChart({
 
         // Filter out watchers from transfers
         const validTransfers = (transfers || []).filter(
-          t => t.user && ['ticoon', 'investor', 'both', 'admin'].includes(t.user.role)
+          (t) =>
+            t.user &&
+            ["ticoon", "investor", "both", "admin"].includes(t.user.role)
         );
 
         const totalContributions = validTransfers.reduce(
           (acc, transfer) => acc + transfer.amount,
           0
         );
-        
+
         // Calculate total contributions by user
         const contributionsByUser = validTransfers.reduce(
           (acc, transfer) => {
