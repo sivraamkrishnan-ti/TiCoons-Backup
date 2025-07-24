@@ -106,7 +106,7 @@ async function formatDigestWithLLM(
   • Keep bullet lists brief, use one-line items
   ================================
 
-  Make the tone playful and motivational. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
+  Make the tone playful and motivational. Go easy on the emoticons. Make it professional and not like a "wannabe viral" twitter post. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
   `;
 
   try {
