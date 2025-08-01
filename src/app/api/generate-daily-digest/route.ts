@@ -40,7 +40,10 @@ import type { Database } from "@/lib/database.types";
  * - CEO Removals: TiCoons removed as CEO of a trilovation yesterday with reasons
  *
  * Usage: POST /api/generate-daily-digest
- * Body: { webhookUrl?: string }
+ * Body: { 
+ *   webhookUrl?: string,
+ *   rawDetails?: boolean // Default: false. When true, formats raw data as bullet points without summarization
+ * }
  */
 
 // Initialize AWS Bedrock client
@@ -56,7 +59,8 @@ const DEFAULT_MODEL = "us.anthropic.claude-sonnet-4-20250514-v1:0";
  */
 async function formatDigestWithLLM(
   allMetrics: BusinessMetricResult[],
-  activeTrilovationsReference: string
+  activeTrilovationsReference: string,
+  rawDetails: boolean = false
 ): Promise<string> {
   const TIER1_METRICS = [
     "New Trilovations Established",
@@ -82,7 +86,30 @@ async function formatDigestWithLLM(
     (m) => !TIER1_METRICS.includes(m.metric) && hasData(m)
   );
 
-  const prompt = `You are Tico, the TiCoons news bearer. TiCoons is a virtual startup ecosystem in the company Trilogy Innovations (TI). Software engineers are TiCoons, they ventures are Trilovations. THe ecosystem has concepts of Revenue, Milestones, Daily Cost, and capital. TiCoons and investors can invest in Trilovations and earn a share of the revenue, which is earned when events in the revenue plan are completed. Before a Trilovations runs out of runway (if costs are  greater than revenue),the CEO needs to seek investment failing which the platform replaces the CEO. Lots of things can happen in TiCoon world.
+  let prompt: string;
+
+  if (rawDetails) {
+    // Raw details mode: just format all information as bullet points
+    prompt = `You are formatting business metrics data for TiCoons (a virtual startup ecosystem). 
+    
+    Format ALL the following business metrics information as clear, organized bullet points. Do NOT summarize, rephrase, or omit any data. Present everything exactly as provided but in a neat, readable format.
+
+    **Business Metrics Data:**
+    ${allMetrics
+      .map((metric) => `**${metric.metric}**: ${metric.summary}`)
+      .join("\n\n")}
+
+    === GOOGLE CHAT FORMATTING RULES ===
+    • Google Chat supports only a limited subset of Markdown: *bold*, _italic_, monospace, ~~strikethrough~~, and hyphen (-) bullet lists.
+    • DO NOT use heading markers (#, ##, etc.), HTML, code fences, tables, or any other unsupported markup.
+    • Use emojis and *bold* text for section headers instead of markdown headings.
+    • Keep bullet lists organized but include ALL provided information
+    ================================
+
+    Format this as comprehensive bullet points with clear sections. Include ALL data provided - do not summarize or omit anything.`;
+  } else {
+    // Original summarized digest mode
+    prompt = `You are Tico, the TiCoons news bearer. TiCoons is a virtual startup ecosystem in the company Trilogy Innovations (TI). Software engineers are TiCoons, they ventures are Trilovations. THe ecosystem has concepts of Revenue, Milestones, Daily Cost, and capital. TiCoons and investors can invest in Trilovations and earn a share of the revenue, which is earned when events in the revenue plan are completed. Before a Trilovations runs out of runway (if costs are  greater than revenue),the CEO needs to seek investment failing which the platform replaces the CEO. Lots of things can happen in TiCoon world.
   Today is ${new Date().toLocaleDateString("en-US", { weekday: "long" })}
   The most important events that occurred yesterday are:
   ${tier1Metrics
@@ -108,6 +135,7 @@ async function formatDigestWithLLM(
 
   Make the tone playful and motivational. Go easy on the emoticons. Make it professional and not like a "wannabe viral" twitter post. Spotlight the most important events first and feel free to omit minor updates if space is tight. Your aim is to evoke interest in TiCoons, to generate excitement that Trilovations are doing well, to trigger healthy competition, to playfully tease and hold CEOs accountable. There is no need to mention the absense of events (eg No Trilovation started) unless they are important.
   `;
+  }
 
   try {
     const payload = {
@@ -154,37 +182,86 @@ type ChatNotificationResult = {
 };
 
 /**
- * Send the generated digest to a Google Chat webhook. Instead of swallowing
- * errors, this helper now returns a structured result so the caller can decide
- * how to surface failures without aborting the entire request.
+ * Send the generated digest to a Google Chat webhook. If the message exceeds
+ * 32,000 bytes, it will be split into multiple messages. Returns a structured 
+ * result so the caller can decide how to surface failures without aborting 
+ * the entire request.
  */
 async function sendToGoogleChat(
   digest: string,
   webhookUrl: string
 ): Promise<ChatNotificationResult> {
+  const MAX_MESSAGE_SIZE = 32000; // Google Chat message size limit
+  
   try {
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json; charset=UTF-8",
-      },
-      body: JSON.stringify({ text: digest }),
-    });
+    const digestBytes = new TextEncoder().encode(digest).length;
+    
+    if (digestBytes <= MAX_MESSAGE_SIZE) {
+      // Single message - send as is
+      const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=UTF-8",
+        },
+        body: JSON.stringify({ text: digest }),
+      });
 
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error(
-        `Google Chat webhook failed with status ${response.status}: ${errorBody}`
-      );
-      return {
-        success: false,
-        status: response.status,
-        error: errorBody,
-      };
+      if (!response.ok) {
+        const errorBody = await response.text();
+        console.error(
+          `Google Chat webhook failed with status ${response.status}: ${errorBody}`
+        );
+        return {
+          success: false,
+          status: response.status,
+          error: errorBody,
+        };
+      }
+
+      console.log("Successfully sent digest to Google Chat.");
+      return { success: true, status: response.status };
+    } else {
+      // Multiple messages - split the digest
+      console.log(`Message size (${digestBytes} bytes) exceeds limit. Splitting into chunks...`);
+      
+      const chunks = splitMessageIntoChunks(digest, MAX_MESSAGE_SIZE);
+      console.log(`Split into ${chunks.length} chunks`);
+      
+      // Send each chunk
+      for (let i = 0; i < chunks.length; i++) {
+        const chunkMessage = chunks.length > 1 
+          ? `*Part ${i + 1}/${chunks.length}*\n\n${chunks[i]}`
+          : chunks[i];
+        
+        const response = await fetch(webhookUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json; charset=UTF-8",
+          },
+          body: JSON.stringify({ text: chunkMessage }),
+        });
+
+        if (!response.ok) {
+          const errorBody = await response.text();
+          console.error(
+            `Google Chat webhook failed for chunk ${i + 1} with status ${response.status}: ${errorBody}`
+          );
+          return {
+            success: false,
+            status: response.status,
+            error: `Failed on chunk ${i + 1}/${chunks.length}: ${errorBody}`,
+          };
+        }
+        
+        // Small delay between messages to avoid rate limiting
+        if (i < chunks.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
+
+      console.log(`Successfully sent ${chunks.length} message chunks to Google Chat.`);
+      return { success: true, status: 200 };
     }
-
-    console.log("Successfully sent digest to Google Chat.");
-    return { success: true, status: response.status };
   } catch (error) {
     console.error("Error sending message to Google Chat:", error);
     return {
@@ -192,6 +269,39 @@ async function sendToGoogleChat(
       error: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+/**
+ * Split a message into chunks that roughly fit within the character limit.
+ * Simple approach: estimate ~1 byte per character and split accordingly.
+ */
+function splitMessageIntoChunks(message: string, maxBytes: number): string[] {
+  // Simple estimation: assume ~1 byte per character, leave some buffer
+  const maxChars = Math.floor(maxBytes * 0.8); // 20% buffer for safety
+  
+  if (message.length <= maxChars) {
+    return [message];
+  }
+  
+  const chunks: string[] = [];
+  let currentIndex = 0;
+  
+  while (currentIndex < message.length) {
+    let chunkEnd = currentIndex + maxChars;
+    
+    // If we're not at the end of the message, try to break at a newline
+    if (chunkEnd < message.length) {
+      const lastNewline = message.lastIndexOf('\n', chunkEnd);
+      if (lastNewline > currentIndex) {
+        chunkEnd = lastNewline;
+      }
+    }
+    
+    chunks.push(message.slice(currentIndex, chunkEnd).trim());
+    currentIndex = chunkEnd + 1; // +1 to skip the newline
+  }
+  
+  return chunks.filter(chunk => chunk.length > 0);
 }
 
 /**
@@ -270,9 +380,10 @@ export async function POST(request: NextRequest) {
   try {
     console.log("Starting daily digest generation...");
 
-    // Parse request body for optional webhook URL to override env
+    // Parse request body for optional webhook URL and rawDetails parameter
     const body = await request.json().catch(() => ({}));
     const webhookUrlFromRequest = body.webhookUrl as string | undefined;
+    const rawDetails = body.rawDetails === true; // Default to false
 
     const webhookUrl =
       webhookUrlFromRequest || process.env.GOOGLE_CHAT_WEBHOOK_URL;
@@ -282,6 +393,7 @@ export async function POST(request: NextRequest) {
       webhookUrl ? "Yes" : "No",
       webhookUrlFromRequest ? "(from request)" : "(from env)"
     );
+    console.log("Raw details mode:", rawDetails);
 
     // Step 1: Extract business metrics
     console.log("Extracting business metrics...");
@@ -309,7 +421,8 @@ export async function POST(request: NextRequest) {
     // Step 2b: Format digest using LLM, now with the reference context
     const formattedDigest = await formatDigestWithLLM(
       businessMetrics,
-      activeTrilovationsRef
+      activeTrilovationsRef,
+      rawDetails
     );
 
     console.log("Daily digest generated successfully");
