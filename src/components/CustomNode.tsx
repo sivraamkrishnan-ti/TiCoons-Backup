@@ -111,6 +111,10 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === "ticoon" && "bg-[hsl(227,49%,97%)]",
         type === "trilovation" && "bg-[hsl(222,57%,97%)]",
         type === "investor" && "bg-[hsl(224,32%,97%)]",
+        // Runway background overrides
+        runway === 0 && "bg-[#ffa4a4]",
+        runway === 1 && "bg-[#ffa4a4]", 
+        runway !== undefined && runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && "bg-[#fbc1c1]",
         // Dimensions
         type === "trilovation"
           ? "rounded-2xl w-[400px] h-[220px]"
@@ -120,9 +124,6 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === "ticoon" && "border-[#1b264f]/10",
         type === "trilovation" && "border-[#274690]/10",
         type === "investor" && "border-[#576ca8]/10",
-        // Runway states
-        runway === 0 && "border-2 border-red-500/50",
-        runway === 1 && "border-2 border-amber-500/50",
         // Selection states with enhanced backgrounds
         isSelected && [
           "ring-4 ring-blue-500",
