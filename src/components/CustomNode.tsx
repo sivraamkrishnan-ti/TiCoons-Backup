@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { Database } from "@/lib/database.types";
 
-const RUNWAY_WARNING_THRESHOLD = 5;
+const RUNWAY_WARNING_THRESHOLD = 3;
 
 interface CustomNodeProps {
   data: {
@@ -113,8 +113,7 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === "investor" && "bg-[hsl(224,32%,97%)]",
         // Runway background overrides
         runway === 0 && "bg-[#ffa4a4]",
-        runway === 1 && "bg-[#f7d6b3]", 
-        runway !== undefined && runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && "bg-[#fbc1c1]",
+        runway !== undefined && runway > 1 && runway <= RUNWAY_WARNING_THRESHOLD && "bg-[#f7d6b3]",
         // Dimensions
         type === "trilovation"
           ? "rounded-2xl w-[400px] h-[220px]"
