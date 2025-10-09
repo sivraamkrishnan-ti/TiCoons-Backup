@@ -113,7 +113,10 @@ export function CustomNode({ data, id }: CustomNodeProps & { id: string }) {
         type === "investor" && "bg-[hsl(224,32%,97%)]",
         // Runway background overrides
         runway === 0 && "bg-[#ffa4a4]",
-        runway !== undefined && runway > 0 && runway <= RUNWAY_WARNING_THRESHOLD && "bg-[#f7d6b3]",
+        runway !== undefined &&
+          runway > 0 &&
+          runway <= RUNWAY_WARNING_THRESHOLD &&
+          "bg-[#f7d6b3]",
         // Dimensions
         type === "trilovation"
           ? "rounded-2xl w-[400px] h-[220px]"

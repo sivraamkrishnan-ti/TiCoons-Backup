@@ -40,7 +40,7 @@ import type { Database } from "@/lib/database.types";
  * - CEO Removals: TiCoons removed as CEO of a trilovation yesterday with reasons
  *
  * Usage: POST /api/generate-daily-digest
- * Body: { 
+ * Body: {
  *   webhookUrl?: string,
  *   rawDetails?: boolean // Default: false. When true, formats raw data as bullet points without summarization
  * }
@@ -183,8 +183,8 @@ type ChatNotificationResult = {
 
 /**
  * Send the generated digest to a Google Chat webhook. If the message exceeds
- * 32,000 bytes, it will be split into multiple messages. Returns a structured 
- * result so the caller can decide how to surface failures without aborting 
+ * 32,000 bytes, it will be split into multiple messages. Returns a structured
+ * result so the caller can decide how to surface failures without aborting
  * the entire request.
  */
 async function sendToGoogleChat(
@@ -192,10 +192,10 @@ async function sendToGoogleChat(
   webhookUrl: string
 ): Promise<ChatNotificationResult> {
   const MAX_MESSAGE_SIZE = 32000; // Google Chat message size limit
-  
+
   try {
     const digestBytes = new TextEncoder().encode(digest).length;
-    
+
     if (digestBytes <= MAX_MESSAGE_SIZE) {
       // Single message - send as is
       const response = await fetch(webhookUrl, {
@@ -222,17 +222,20 @@ async function sendToGoogleChat(
       return { success: true, status: response.status };
     } else {
       // Multiple messages - split the digest
-      console.log(`Message size (${digestBytes} bytes) exceeds limit. Splitting into chunks...`);
-      
+      console.log(
+        `Message size (${digestBytes} bytes) exceeds limit. Splitting into chunks...`
+      );
+
       const chunks = splitMessageIntoChunks(digest, MAX_MESSAGE_SIZE);
       console.log(`Split into ${chunks.length} chunks`);
-      
+
       // Send each chunk
       for (let i = 0; i < chunks.length; i++) {
-        const chunkMessage = chunks.length > 1 
-          ? `*Part ${i + 1}/${chunks.length}*\n\n${chunks[i]}`
-          : chunks[i];
-        
+        const chunkMessage =
+          chunks.length > 1
+            ? `*Part ${i + 1}/${chunks.length}*\n\n${chunks[i]}`
+            : chunks[i];
+
         const response = await fetch(webhookUrl, {
           method: "POST",
           headers: {
@@ -252,14 +255,16 @@ async function sendToGoogleChat(
             error: `Failed on chunk ${i + 1}/${chunks.length}: ${errorBody}`,
           };
         }
-        
+
         // Small delay between messages to avoid rate limiting
         if (i < chunks.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
         }
       }
 
-      console.log(`Successfully sent ${chunks.length} message chunks to Google Chat.`);
+      console.log(
+        `Successfully sent ${chunks.length} message chunks to Google Chat.`
+      );
       return { success: true, status: 200 };
     }
   } catch (error) {
@@ -278,30 +283,30 @@ async function sendToGoogleChat(
 function splitMessageIntoChunks(message: string, maxBytes: number): string[] {
   // Simple estimation: assume ~1 byte per character, leave some buffer
   const maxChars = Math.floor(maxBytes * 0.8); // 20% buffer for safety
-  
+
   if (message.length <= maxChars) {
     return [message];
   }
-  
+
   const chunks: string[] = [];
   let currentIndex = 0;
-  
+
   while (currentIndex < message.length) {
     let chunkEnd = currentIndex + maxChars;
-    
+
     // If we're not at the end of the message, try to break at a newline
     if (chunkEnd < message.length) {
-      const lastNewline = message.lastIndexOf('\n', chunkEnd);
+      const lastNewline = message.lastIndexOf("\n", chunkEnd);
       if (lastNewline > currentIndex) {
         chunkEnd = lastNewline;
       }
     }
-    
+
     chunks.push(message.slice(currentIndex, chunkEnd).trim());
     currentIndex = chunkEnd + 1; // +1 to skip the newline
   }
-  
-  return chunks.filter(chunk => chunk.length > 0);
+
+  return chunks.filter((chunk) => chunk.length > 0);
 }
 
 /**
