@@ -74,4 +74,24 @@ INSERT INTO transfers (id, trilovation_id, user_id, amount, created_at) VALUES
   ('00000000-0000-0000-0000-000000000205', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000004', 800, NOW() - INTERVAL '15 days'),
   -- Bob's transfers (Investor)
   ('00000000-0000-0000-0000-000000000206', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000003', 1200, NOW() - INTERVAL '20 days'),
-  ('00000000-0000-0000-0000-000000000207', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000003', 1500, NOW() - INTERVAL '10 days'); 
+  ('00000000-0000-0000-0000-000000000207', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000003', 1500, NOW() - INTERVAL '10 days');
+
+-- Add CEO history events to test bankruptcy tracking
+-- Simulate that AI Assistant had 2 bankruptcy events and Smart Home Hub had 1
+INSERT INTO ceo_history (id, trilovation_id, ticoon_relationship_id, user_id, event_type, event_reason, created_at) VALUES
+  -- AI Assistant: First bankruptcy (Alice removed)
+  ('00000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-000000000101', NULL, '00000000-0000-0000-0000-000000000002', 'REMOVED_BANKRUPTCY', 'Insufficient funds to cover daily costs', NOW() - INTERVAL '15 days'),
+  -- AI Assistant: Carol appointed as new CEO
+  ('00000000-0000-0000-0000-000000000302', '00000000-0000-0000-0000-000000000101', NULL, '00000000-0000-0000-0000-000000000004', 'APPOINTED', 'Automatic succession after bankruptcy', NOW() - INTERVAL '15 days'),
+  -- AI Assistant: Second bankruptcy (Carol removed)
+  ('00000000-0000-0000-0000-000000000303', '00000000-0000-0000-0000-000000000101', NULL, '00000000-0000-0000-0000-000000000004', 'REMOVED_BANKRUPTCY', 'Insufficient funds to cover daily costs', NOW() - INTERVAL '8 days'),
+  -- AI Assistant: Alice re-appointed as CEO
+  ('00000000-0000-0000-0000-000000000304', '00000000-0000-0000-0000-000000000101', NULL, '00000000-0000-0000-0000-000000000002', 'APPOINTED', 'Automatic succession after bankruptcy', NOW() - INTERVAL '8 days'),
+  
+  -- Smart Home Hub: One bankruptcy event (Carol removed)
+  ('00000000-0000-0000-0000-000000000305', '00000000-0000-0000-0000-000000000102', NULL, '00000000-0000-0000-0000-000000000004', 'REMOVED_BANKRUPTCY', 'Insufficient funds to cover daily costs', NOW() - INTERVAL '12 days'),
+  -- Smart Home Hub: Demo User appointed as new CEO
+  ('00000000-0000-0000-0000-000000000306', '00000000-0000-0000-0000-000000000102', NULL, '00000000-0000-0000-0000-000000000001', 'APPOINTED', 'Automatic succession after bankruptcy', NOW() - INTERVAL '12 days'),
+  
+  -- Health Monitor: No bankruptcy events (remains stable with Demo User as CEO)
+  ('00000000-0000-0000-0000-000000000307', '00000000-0000-0000-0000-000000000103', NULL, '00000000-0000-0000-0000-000000000001', 'APPOINTED', 'Initial CEO appointment', NOW() - INTERVAL '30 days'); 
