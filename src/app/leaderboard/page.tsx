@@ -18,6 +18,7 @@ interface LeaderboardEntry {
   totalRevenue: number;
   revenuePerCost: number;
   bankruptcyCount: number;
+  bankruptcyCountLastTwoWeeks: number;
   status: TrilovationStatus;
   createdAt: string;
 }
@@ -66,18 +67,34 @@ export default function LeaderboardPage() {
         {} as Record<string, number>
       );
 
-      // Get bankruptcy removal counts
+      // Get bankruptcy removal counts (all time)
       const { data: ceoHistory, error: ceoHistoryError } = await supabase
         .from("ceo_history")
-        .select("trilovation_id")
+        .select("trilovation_id, created_at")
         .eq("event_type", "REMOVED_BANKRUPTCY");
 
       if (ceoHistoryError) throw ceoHistoryError;
 
-      // Count bankruptcies per trilovation
+      // Calculate date for 2 weeks ago
+      const twoWeeksAgo = new Date();
+      twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+
+      // Count bankruptcies per trilovation (all time)
       const bankruptciesByTrilovation = (ceoHistory || []).reduce(
         (acc, event) => {
           acc[event.trilovation_id] = (acc[event.trilovation_id] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>
+      );
+
+      // Count bankruptcies in last 2 weeks per trilovation
+      const bankruptciesLastTwoWeeksByTrilovation = (ceoHistory || []).reduce(
+        (acc, event) => {
+          const eventDate = new Date(event.created_at);
+          if (eventDate >= twoWeeksAgo) {
+            acc[event.trilovation_id] = (acc[event.trilovation_id] || 0) + 1;
+          }
           return acc;
         },
         {} as Record<string, number>
@@ -89,6 +106,8 @@ export default function LeaderboardPage() {
         const totalRevenue = Number(t.total_revenue);
         const revenuePerCost = totalCost > 0 ? totalRevenue / totalCost : 0;
         const bankruptcyCount = bankruptciesByTrilovation[t.id] || 0;
+        const bankruptcyCountLastTwoWeeks =
+          bankruptciesLastTwoWeeksByTrilovation[t.id] || 0;
 
         return {
           id: t.id,
@@ -97,6 +116,7 @@ export default function LeaderboardPage() {
           totalRevenue,
           revenuePerCost,
           bankruptcyCount,
+          bankruptcyCountLastTwoWeeks,
           status: t.status,
           createdAt: t.created_at || "",
         };
@@ -228,7 +248,10 @@ export default function LeaderboardPage() {
                         Total Revenue
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
-                        CEO Bankruptcies
+                        Bankruptcies
+                      </th>
+                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
+                        Bankruptcies (Last 2 Weeks)
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
                         Created
@@ -280,6 +303,17 @@ export default function LeaderboardPage() {
                             }
                           >
                             {entry.bankruptcyCount}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-center">
+                          <span
+                            className={
+                              entry.bankruptcyCountLastTwoWeeks > 0
+                                ? "bg-orange-900 text-orange-200 px-3 py-1 rounded-full font-semibold"
+                                : "text-gray-400"
+                            }
+                          >
+                            {entry.bankruptcyCountLastTwoWeeks}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-center text-gray-300">
