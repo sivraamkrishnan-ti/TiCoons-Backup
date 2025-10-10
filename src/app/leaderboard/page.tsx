@@ -251,7 +251,7 @@ export default function LeaderboardPage() {
                         Total Revenue
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
-                        Bankruptcies
+                        Bankruptcies (Total)
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
                         Created
