@@ -18,7 +18,7 @@ interface LeaderboardEntry {
   totalRevenue: number;
   revenuePerCost: number;
   bankruptcyCount: number;
-  bankruptcyCountLastTwoWeeks: number;
+  bankruptcyCountQ4_2025: number;
   status: TrilovationStatus;
   createdAt: string;
 }
@@ -75,9 +75,9 @@ export default function LeaderboardPage() {
 
       if (ceoHistoryError) throw ceoHistoryError;
 
-      // Calculate date for 2 weeks ago
-      const twoWeeksAgo = new Date();
-      twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+      // Define Q4-2025 date range (October 1 - December 31, 2025)
+      const q4_2025_start = new Date("2025-10-01T00:00:00Z");
+      const q4_2025_end = new Date("2025-12-31T23:59:59Z");
 
       // Count bankruptcies per trilovation (all time)
       const bankruptciesByTrilovation = (ceoHistory || []).reduce(
@@ -88,11 +88,11 @@ export default function LeaderboardPage() {
         {} as Record<string, number>
       );
 
-      // Count bankruptcies in last 2 weeks per trilovation
-      const bankruptciesLastTwoWeeksByTrilovation = (ceoHistory || []).reduce(
+      // Count bankruptcies in Q4-2025 per trilovation
+      const bankruptciesQ4_2025ByTrilovation = (ceoHistory || []).reduce(
         (acc, event) => {
           const eventDate = new Date(event.created_at);
-          if (eventDate >= twoWeeksAgo) {
+          if (eventDate >= q4_2025_start && eventDate <= q4_2025_end) {
             acc[event.trilovation_id] = (acc[event.trilovation_id] || 0) + 1;
           }
           return acc;
@@ -106,8 +106,8 @@ export default function LeaderboardPage() {
         const totalRevenue = Number(t.total_revenue);
         const revenuePerCost = totalCost > 0 ? totalRevenue / totalCost : 0;
         const bankruptcyCount = bankruptciesByTrilovation[t.id] || 0;
-        const bankruptcyCountLastTwoWeeks =
-          bankruptciesLastTwoWeeksByTrilovation[t.id] || 0;
+        const bankruptcyCountQ4_2025 =
+          bankruptciesQ4_2025ByTrilovation[t.id] || 0;
 
         return {
           id: t.id,
@@ -116,7 +116,7 @@ export default function LeaderboardPage() {
           totalRevenue,
           revenuePerCost,
           bankruptcyCount,
-          bankruptcyCountLastTwoWeeks,
+          bankruptcyCountQ4_2025,
           status: t.status,
           createdAt: t.created_at || "",
         };
@@ -238,6 +238,9 @@ export default function LeaderboardPage() {
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-200">
                         Trilovation Name
                       </th>
+                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
+                        Bankruptcies (Q4-2025)
+                      </th>
                       <th className="px-6 py-4 text-right text-sm font-semibold text-gray-200">
                         Revenue/Cost
                       </th>
@@ -249,9 +252,6 @@ export default function LeaderboardPage() {
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
                         Bankruptcies
-                      </th>
-                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
-                        Bankruptcies (Last 2 Weeks)
                       </th>
                       <th className="px-6 py-4 text-center text-sm font-semibold text-gray-200">
                         Created
@@ -274,6 +274,17 @@ export default function LeaderboardPage() {
                         </td>
                         <td className="px-6 py-4 text-sm font-medium">
                           {entry.name}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-center">
+                          <span
+                            className={
+                              entry.bankruptcyCountQ4_2025 > 0
+                                ? "bg-orange-900 text-orange-200 px-3 py-1 rounded-full font-semibold"
+                                : "text-gray-400"
+                            }
+                          >
+                            {entry.bankruptcyCountQ4_2025}
+                          </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-right font-mono">
                           <span
@@ -303,17 +314,6 @@ export default function LeaderboardPage() {
                             }
                           >
                             {entry.bankruptcyCount}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-center">
-                          <span
-                            className={
-                              entry.bankruptcyCountLastTwoWeeks > 0
-                                ? "bg-orange-900 text-orange-200 px-3 py-1 rounded-full font-semibold"
-                                : "text-gray-400"
-                            }
-                          >
-                            {entry.bankruptcyCountLastTwoWeeks}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-center text-gray-300">
