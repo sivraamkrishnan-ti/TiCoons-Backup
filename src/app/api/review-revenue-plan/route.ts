@@ -87,9 +87,7 @@ async function reviewRevenuePlanWithLLM(
     const prompt = `Check the revenue plan on only these parameters, don't use any other context.
 
     - Every revenue entry should contain a $ value, a clear description of exactly what event will trigger the revenue disbursement.
-    - If "Gave Rahul some news about the Trilovation, that he felt worthy of sharing across Trilogy [Submitted before Monday 9am IST] - $500" or an equivalent is missing, then suggest that it can be added.
-    - If "Each public post about the Trilovation - $500" or equivalent is missing, then suggest that it can be added.
-    - If "Filed a patent disclosure realated to the Trilovation - $10,000" or equivalent is missing, then suggest that it be added.
+    - If "Filed a patent disclosure related to the Trilovation - $5,000" or equivalent is missing, then suggest that it be added.
 IMPORTANT: Start your response with either "✅ LOOKS GOOD" if the revenue plan is well-crafted with clear revenue streams, realistic projections, and actionable steps, or "⚠️ NEEDS IMPROVEMENT" if there are significant concerns that should be addressed.
 
 Note that you may not have context of the Trilovation and may not  understabd teerns and jargon, so review considering that and only flag things that your are sure are incorrect. Keep your response concise, actionable, and constructive. Only discuss issues that need attention - there's no need to praise what's working well.
