@@ -50,18 +50,18 @@ export default function LeaderboardPage() {
         return;
       }
 
-      // Get all transfers grouped by trilovation
-      const { data: transfers, error: transfersError } = await supabase
-        .from("transfers")
+      // Get all cost records grouped by trilovation
+      const { data: costRecords, error: costRecordsError } = await supabase
+        .from("cost_records")
         .select("trilovation_id, amount");
 
-      if (transfersError) throw transfersError;
+      if (costRecordsError) throw costRecordsError;
 
-      // Calculate total cost per trilovation
-      const costByTrilovation = (transfers || []).reduce(
-        (acc, transfer) => {
-          acc[transfer.trilovation_id] =
-            (acc[transfer.trilovation_id] || 0) + Number(transfer.amount);
+      // Calculate total cost per trilovation from cost_records
+      const costByTrilovation = (costRecords || []).reduce(
+        (acc, costRecord) => {
+          acc[costRecord.trilovation_id] =
+            (acc[costRecord.trilovation_id] || 0) + Number(costRecord.amount);
           return acc;
         },
         {} as Record<string, number>
