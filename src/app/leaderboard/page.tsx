@@ -50,18 +50,37 @@ export default function LeaderboardPage() {
         return;
       }
 
-      // Get all cost records grouped by trilovation
-      const { data: costRecords, error: costRecordsError } = await supabase
-        .from("cost_records")
-        .select("trilovation_id, amount");
+      // Fetch all cost records and aggregate client-side
+      // Supabase has a default limit of 1000 rows, so we fetch in batches to get everything
+      let allCostRecords: Array<{ trilovation_id: string; amount: number }> =
+        [];
+      let from = 0;
+      const batchSize = 1000;
+      let hasMore = true;
 
-      if (costRecordsError) throw costRecordsError;
+      while (hasMore) {
+        const { data: costRecords, error: costRecordsError } = await supabase
+          .from("cost_records")
+          .select("trilovation_id, amount")
+          .range(from, from + batchSize - 1);
 
-      // Calculate total cost per trilovation from cost_records
-      const costByTrilovation = (costRecords || []).reduce(
+        if (costRecordsError) throw costRecordsError;
+
+        if (costRecords && costRecords.length > 0) {
+          allCostRecords = allCostRecords.concat(costRecords);
+          from += batchSize;
+          hasMore = costRecords.length === batchSize;
+        } else {
+          hasMore = false;
+        }
+      }
+
+      // Calculate total cost per trilovation from all cost_records
+      const costByTrilovation = allCostRecords.reduce(
         (acc, costRecord) => {
+          const amount = parseFloat(String(costRecord.amount || 0));
           acc[costRecord.trilovation_id] =
-            (acc[costRecord.trilovation_id] || 0) + Number(costRecord.amount);
+            (acc[costRecord.trilovation_id] || 0) + amount;
           return acc;
         },
         {} as Record<string, number>
