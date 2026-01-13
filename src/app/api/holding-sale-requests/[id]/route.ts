@@ -81,14 +81,17 @@ export async function PATCH(
     // Use user's JWT token to query - RLS policy allows users to view their own sale requests
     // This avoids JWT validation issues with service role key
     const authHeader = request.headers.get("authorization");
-    const userToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
-    
+    const userToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.substring(7)
+      : null;
+
     // Use the same default anon key as in supabase.ts
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    const anonKey =
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0";
-    
+
     // Create a client with user's JWT token - RLS will allow access if user is seller or buyer
-    const userClient = userToken 
+    const userClient = userToken
       ? createClient<Database>(supabaseUrl, anonKey, {
           global: {
             headers: {
@@ -101,7 +104,7 @@ export async function PATCH(
           },
         })
       : supabase; // Fallback to service role if no token
-    
+
     const { data: saleRequest, error: fetchError } = await userClient
       .from("holding_sale_requests")
       .select("*")
@@ -172,10 +175,13 @@ export async function PATCH(
 
       // Fetch the updated request using user's JWT token (RLS allows access)
       const authHeader = request.headers.get("authorization");
-      const userToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
-      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      const userToken = authHeader?.startsWith("Bearer ")
+        ? authHeader.substring(7)
+        : null;
+      const anonKey =
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0";
-      const userClient = userToken 
+      const userClient = userToken
         ? createClient<Database>(supabaseUrl, anonKey, {
             global: {
               headers: {
@@ -188,7 +194,7 @@ export async function PATCH(
             },
           })
         : supabase;
-      
+
       const { data: updatedRequest, error: updateError } = await userClient
         .from("holding_sale_requests")
         .select("*")
@@ -208,20 +214,21 @@ export async function PATCH(
       const buyerIds = [updatedRequest.buyer_id];
       const trilovationIds = [updatedRequest.trilovation_id];
 
-      const [sellersResult, buyersResult, trilovationsResult] = await Promise.all([
-        supabase
-          .from("users")
-          .select("id, full_name, email")
-          .in("id", sellerIds),
-        supabase
-          .from("users")
-          .select("id, full_name, email")
-          .in("id", buyerIds),
-        supabase
-          .from("trilovations")
-          .select("id, name")
-          .in("id", trilovationIds),
-      ]);
+      const [sellersResult, buyersResult, trilovationsResult] =
+        await Promise.all([
+          supabase
+            .from("users")
+            .select("id, full_name, email")
+            .in("id", sellerIds),
+          supabase
+            .from("users")
+            .select("id, full_name, email")
+            .in("id", buyerIds),
+          supabase
+            .from("trilovations")
+            .select("id, name")
+            .in("id", trilovationIds),
+        ]);
 
       const seller = sellersResult.data?.[0] || null;
       const buyer = buyersResult.data?.[0] || null;
@@ -257,10 +264,13 @@ export async function PATCH(
 
       // Fetch the updated request using user's JWT token (RLS allows access)
       const authHeader = request.headers.get("authorization");
-      const userToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
-      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      const userToken = authHeader?.startsWith("Bearer ")
+        ? authHeader.substring(7)
+        : null;
+      const anonKey =
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0";
-      const userClient = userToken 
+      const userClient = userToken
         ? createClient<Database>(supabaseUrl, anonKey, {
             global: {
               headers: {
@@ -273,7 +283,7 @@ export async function PATCH(
             },
           })
         : supabase;
-      
+
       const { data: updatedRequest, error: fetchError } = await userClient
         .from("holding_sale_requests")
         .select("*")
@@ -293,20 +303,21 @@ export async function PATCH(
       const buyerIds = [updatedRequest.buyer_id];
       const trilovationIds = [updatedRequest.trilovation_id];
 
-      const [sellersResult, buyersResult, trilovationsResult] = await Promise.all([
-        supabase
-          .from("users")
-          .select("id, full_name, email")
-          .in("id", sellerIds),
-        supabase
-          .from("users")
-          .select("id, full_name, email")
-          .in("id", buyerIds),
-        supabase
-          .from("trilovations")
-          .select("id, name")
-          .in("id", trilovationIds),
-      ]);
+      const [sellersResult, buyersResult, trilovationsResult] =
+        await Promise.all([
+          supabase
+            .from("users")
+            .select("id, full_name, email")
+            .in("id", sellerIds),
+          supabase
+            .from("users")
+            .select("id, full_name, email")
+            .in("id", buyerIds),
+          supabase
+            .from("trilovations")
+            .select("id, name")
+            .in("id", trilovationIds),
+        ]);
 
       const seller = sellersResult.data?.[0] || null;
       const buyer = buyersResult.data?.[0] || null;
@@ -323,8 +334,7 @@ export async function PATCH(
     console.error("Error in PATCH /api/holding-sale-requests/[id]:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Internal server error",
+        error: error instanceof Error ? error.message : "Internal server error",
       },
       { status: 500 }
     );

@@ -33,11 +33,13 @@ describe("Supabase Helpers", () => {
         { id: "2", trilovation_id: "t1", user_id: "u1", amount: 200 },
       ];
 
-      const mockEq2 = vi.fn().mockResolvedValue({ data: mockData, error: null });
+      const mockEq2 = vi
+        .fn()
+        .mockResolvedValue({ data: mockData, error: null });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -56,7 +58,7 @@ describe("Supabase Helpers", () => {
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -68,11 +70,13 @@ describe("Supabase Helpers", () => {
 
     it("should handle errors gracefully", async () => {
       const mockError = { message: "Database error", code: "42P01" };
-      const mockEq2 = vi.fn().mockResolvedValue({ data: null, error: mockError });
+      const mockEq2 = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: mockError });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -99,7 +103,7 @@ describe("Supabase Helpers", () => {
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -119,7 +123,7 @@ describe("Supabase Helpers", () => {
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -139,7 +143,7 @@ describe("Supabase Helpers", () => {
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
       const mockSelect = vi.fn().mockReturnValue({ eq: mockEq1 });
 
-      (supabase.from as any).mockReturnValue({
+      (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({
         select: mockSelect,
       });
 
@@ -154,7 +158,7 @@ describe("Supabase Helpers", () => {
     it("should return user holdings successfully", async () => {
       const mockHoldings = 500;
 
-      (supabase.rpc as any).mockResolvedValue({
+      (supabase.rpc as ReturnType<typeof vi.fn>).mockResolvedValue({
         data: mockHoldings,
         error: null,
       });
@@ -169,7 +173,7 @@ describe("Supabase Helpers", () => {
     });
 
     it("should return 0 when data is null", async () => {
-      (supabase.rpc as any).mockResolvedValue({
+      (supabase.rpc as ReturnType<typeof vi.fn>).mockResolvedValue({
         data: null,
         error: null,
       });
@@ -182,7 +186,7 @@ describe("Supabase Helpers", () => {
     it("should throw error when RPC call fails", async () => {
       const mockError = { message: "RPC error", code: "42P01" };
 
-      (supabase.rpc as any).mockResolvedValue({
+      (supabase.rpc as ReturnType<typeof vi.fn>).mockResolvedValue({
         data: null,
         error: mockError,
       });

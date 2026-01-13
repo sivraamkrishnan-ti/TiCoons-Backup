@@ -356,10 +356,7 @@ test.describe("Holding Sales", () => {
     page,
   }) => {
     // Set buyer capital to very low
-    await baseClient
-      .from("users")
-      .update({ capital: 100 })
-      .eq("id", buyer.id);
+    await baseClient.from("users").update({ capital: 100 }).eq("id", buyer.id);
 
     // Create a sale request
     const { data: saleRequest, error: createError } = await baseClient

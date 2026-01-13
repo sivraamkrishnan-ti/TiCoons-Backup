@@ -2,7 +2,7 @@
 
 /**
  * Coverage Threshold Checker
- * 
+ *
  * This script reads the coverage summary and displays whether thresholds are met.
  * It's called after test:coverage to show clear threshold status.
  */

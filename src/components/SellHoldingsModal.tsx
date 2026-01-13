@@ -43,7 +43,8 @@ export function SellHoldingsModal({
 }: SellHoldingsModalProps) {
   const [trilovations, setTrilovations] = useState<Trilovation[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [selectedTrilovationId, setSelectedTrilovationId] = useState<string>("");
+  const [selectedTrilovationId, setSelectedTrilovationId] =
+    useState<string>("");
   const [selectedBuyerId, setSelectedBuyerId] = useState<string>("");
   const [amount, setAmount] = useState("");
   const [currentHoldings, setCurrentHoldings] = useState<number>(0);
@@ -169,7 +170,6 @@ export function SellHoldingsModal({
           const result = await response.json();
           throw new Error(result.error || "Failed to create sale request");
         } else {
-          const text = await response.text();
           throw new Error(
             `Failed to create sale request: ${response.status} ${response.statusText}`
           );
@@ -180,8 +180,6 @@ export function SellHoldingsModal({
       if (!contentType?.includes("application/json")) {
         throw new Error("Response is not JSON");
       }
-
-      const result = await response.json();
 
       // Reset form
       setSelectedTrilovationId("");
@@ -202,10 +200,6 @@ export function SellHoldingsModal({
       setIsSubmitting(false);
     }
   };
-
-  const selectedTrilovation = trilovations.find(
-    (t) => t.id === selectedTrilovationId
-  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

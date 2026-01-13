@@ -38,7 +38,22 @@ export function MakeInvestment({
 
     try {
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:39',message:'Before RPC call',data:{userId,trilovationId,investmentAmount,userCapital},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:39",
+            message: "Before RPC call",
+            data: { userId, trilovationId, investmentAmount, userCapital },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       const { data: rpcData, error: transactionError } = await supabase.rpc(
@@ -51,23 +66,98 @@ export function MakeInvestment({
       );
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:50',message:'After RPC call',data:{hasError:!!transactionError,error:transactionError?{message:transactionError.message,code:transactionError.code,details:transactionError.details,hint:transactionError.hint}:null,hasData:!!rpcData,data:rpcData},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:50",
+            message: "After RPC call",
+            data: {
+              hasError: !!transactionError,
+              error: transactionError
+                ? {
+                    message: transactionError.message,
+                    code: transactionError.code,
+                    details: transactionError.details,
+                    hint: transactionError.hint,
+                  }
+                : null,
+              hasData: !!rpcData,
+              data: rpcData,
+            },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       if (transactionError) {
         // #region agent log
-        fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:55',message:'RPC error detected',data:{error:transactionError.message,code:transactionError.code},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        fetch(
+          "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              location: "MakeInvestment.tsx:55",
+              message: "RPC error detected",
+              data: {
+                error: transactionError.message,
+                code: transactionError.code,
+              },
+              timestamp: Date.now(),
+              sessionId: "debug-session",
+              runId: "run1",
+              hypothesisId: "A",
+            }),
+          }
+        ).catch(() => {});
         // #endregion
         throw transactionError;
       }
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:61',message:'RPC call succeeded, checking data',data:{rpcData},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:61",
+            message: "RPC call succeeded, checking data",
+            data: { rpcData },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "E",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       // Verify investment was actually created in DB
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:64',message:'Before verification query',data:{userId,trilovationId,investmentAmount},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:64",
+            message: "Before verification query",
+            data: { userId, trilovationId, investmentAmount },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "B",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       const { data: verifyData, error: verifyError } = await supabase
@@ -80,11 +170,47 @@ export function MakeInvestment({
         .limit(1);
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:75',message:'After verification query',data:{hasError:!!verifyError,error:verifyError?verifyError.message:null,foundInvestment:!!verifyData&&verifyData.length>0,investmentCount:verifyData?.length||0,investmentId:verifyData?.[0]?.id||null},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:75",
+            message: "After verification query",
+            data: {
+              hasError: !!verifyError,
+              error: verifyError ? verifyError.message : null,
+              foundInvestment: !!verifyData && verifyData.length > 0,
+              investmentCount: verifyData?.length || 0,
+              investmentId: verifyData?.[0]?.id || null,
+            },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "B",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:78',message:'Before success callbacks',data:{hasOnSuccess:!!onSuccess},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:78",
+            message: "Before success callbacks",
+            data: { hasOnSuccess: !!onSuccess },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "D",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       // Reset form
@@ -92,7 +218,22 @@ export function MakeInvestment({
       onSuccess?.();
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:75',message:'After onSuccess callback',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:75",
+            message: "After onSuccess callback",
+            data: {},
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "D",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       showToast({
@@ -102,7 +243,24 @@ export function MakeInvestment({
       });
     } catch (error) {
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MakeInvestment.tsx:85',message:'Error caught in catch block',data:{error:error instanceof Error?error.message:String(error)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "MakeInvestment.tsx:85",
+            message: "Error caught in catch block",
+            data: {
+              error: error instanceof Error ? error.message : String(error),
+            },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
       console.error("Error making investment:", error);
       showToast(handleError(error));

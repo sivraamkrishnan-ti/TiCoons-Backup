@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Header } from "@/components/Header";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useProfile } from "@/lib/hooks/useProfile";
@@ -30,11 +30,7 @@ export default function LeaderboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showOnlyActive, setShowOnlyActive] = useState(true);
 
-  useEffect(() => {
-    loadLeaderboardData();
-  }, []);
-
-  const loadLeaderboardData = async () => {
+  const loadLeaderboardData = useCallback(async () => {
     try {
       setIsLoading(true);
 
@@ -151,7 +147,11 @@ export default function LeaderboardPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showToast]);
+
+  useEffect(() => {
+    loadLeaderboardData();
+  }, [loadLeaderboardData]);
 
   const formatCurrency = (value: number) => {
     return `$${value.toLocaleString(undefined, {

@@ -41,13 +41,45 @@ function TransferFundsForm({
     e.preventDefault();
     setIsSubmitting(true);
     // #region agent log
-    fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'CustomEdge.tsx:40',message:'Transfer form submitted',data:{trilovationId,userId,amount,parsedAmount:parseFloat(amount)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    fetch("http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        location: "CustomEdge.tsx:40",
+        message: "Transfer form submitted",
+        data: {
+          trilovationId,
+          userId,
+          amount,
+          parsedAmount: parseFloat(amount),
+        },
+        timestamp: Date.now(),
+        sessionId: "debug-session",
+        runId: "run1",
+        hypothesisId: "A",
+      }),
+    }).catch(() => {});
     // #endregion
     console.log("Submitting transfer:", { trilovationId, userId, amount });
 
     try {
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'CustomEdge.tsx:48',message:'Before transfer_funds RPC call',data:{trilovationId,userId,amount:parseFloat(amount)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "CustomEdge.tsx:48",
+            message: "Before transfer_funds RPC call",
+            data: { trilovationId, userId, amount: parseFloat(amount) },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
       const { data, error } = await supabase.rpc("transfer_funds", {
         p_trilovation_id: trilovationId,
@@ -56,14 +88,62 @@ function TransferFundsForm({
       });
 
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'CustomEdge.tsx:52',message:'Transfer response',data:{hasError:!!error,error:error?{message:error.message,code:error.code,details:error.details,hint:error.hint}:null,hasData:!!data,data:data},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "CustomEdge.tsx:52",
+            message: "Transfer response",
+            data: {
+              hasError: !!error,
+              error: error
+                ? {
+                    message: error.message,
+                    code: error.code,
+                    details: error.details,
+                    hint: error.hint,
+                  }
+                : null,
+              hasData: !!data,
+              data: data,
+            },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
 
       console.log("Transfer response:", { data, error });
 
       if (error) {
         // #region agent log
-        fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'CustomEdge.tsx:58',message:'Transfer error detected',data:{error:error.message,code:error.code,details:error.details,hint:error.hint,fullError:JSON.stringify(error)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        fetch(
+          "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              location: "CustomEdge.tsx:58",
+              message: "Transfer error detected",
+              data: {
+                error: error.message,
+                code: error.code,
+                details: error.details,
+                hint: error.hint,
+                fullError: JSON.stringify(error),
+              },
+              timestamp: Date.now(),
+              sessionId: "debug-session",
+              runId: "run1",
+              hypothesisId: "A",
+            }),
+          }
+        ).catch(() => {});
         // #endregion
         console.error("Transfer error:", error);
         throw error;
@@ -78,7 +158,26 @@ function TransferFundsForm({
       setAmount("");
     } catch (error) {
       // #region agent log
-      fetch('http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'CustomEdge.tsx:70',message:'Error caught in catch block',data:{error:error instanceof Error?error.message:String(error),errorType:error?.constructor?.name,fullError:JSON.stringify(error)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      fetch(
+        "http://127.0.0.1:7244/ingest/236097bf-1af4-416d-8a4f-9fb85011bd80",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            location: "CustomEdge.tsx:70",
+            message: "Error caught in catch block",
+            data: {
+              error: error instanceof Error ? error.message : String(error),
+              errorType: error?.constructor?.name,
+              fullError: JSON.stringify(error),
+            },
+            timestamp: Date.now(),
+            sessionId: "debug-session",
+            runId: "run1",
+            hypothesisId: "A",
+          }),
+        }
+      ).catch(() => {});
       // #endregion
       console.error("Error injecting cash:", error);
       showToast(handleError(error));

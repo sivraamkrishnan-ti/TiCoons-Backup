@@ -261,7 +261,9 @@ describe("Data Access - Trilovations", () => {
         in: mockIn1,
       });
 
-      const mockLte2 = vi.fn().mockResolvedValue({ data: mockAuditData, error: null });
+      const mockLte2 = vi
+        .fn()
+        .mockResolvedValue({ data: mockAuditData, error: null });
       const mockGte2 = vi.fn().mockReturnValue({ lte: mockLte2 });
       const mockEq2 = vi.fn().mockReturnValue({ gte: mockGte2 });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
@@ -433,7 +435,9 @@ describe("Data Access - Trilovations", () => {
       const mockIn = vi.fn().mockReturnValue({ eq: mockEq3 });
       const mockSelect2 = vi.fn().mockReturnValue({ in: mockIn });
 
-      const mockLte = vi.fn().mockResolvedValue({ data: mockAuditData, error: null });
+      const mockLte = vi
+        .fn()
+        .mockResolvedValue({ data: mockAuditData, error: null });
       const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
       const mockEq2 = vi.fn().mockReturnValue({ gte: mockGte });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
@@ -557,7 +561,9 @@ describe("Data Access - Trilovations", () => {
       });
       const mockSelect1 = vi.fn().mockReturnValue({ in: mockIn1 });
 
-      const mockLte = vi.fn().mockResolvedValue({ data: mockAuditData, error: null });
+      const mockLte = vi
+        .fn()
+        .mockResolvedValue({ data: mockAuditData, error: null });
       const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
       const mockEq2 = vi.fn().mockReturnValue({ gte: mockGte });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
@@ -623,7 +629,9 @@ describe("Data Access - Trilovations", () => {
       });
       const mockSelect1 = vi.fn().mockReturnValue({ in: mockIn1 });
 
-      const mockLte = vi.fn().mockResolvedValue({ data: mockAuditData, error: null });
+      const mockLte = vi
+        .fn()
+        .mockResolvedValue({ data: mockAuditData, error: null });
       const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
       const mockEq2 = vi.fn().mockReturnValue({ gte: mockGte });
       const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });

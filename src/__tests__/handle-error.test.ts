@@ -110,7 +110,7 @@ describe("handleError", () => {
       // So we need to create an error that passes the PostgrestError check but isn't one
       // Actually, the function checks "code" in error first, so Error with code will be PostgrestError
       const error = new Error("Foreign key violation");
-      (error as any).code = "23503";
+      (error as { code?: string }).code = "23503";
       const result = handleError(error);
       // The code property makes it go through PostgrestError path, which doesn't handle 23503
       // So it returns Database Error with the message
@@ -169,12 +169,12 @@ describe("handleError", () => {
       // String errors will cause a TypeError when checking "code" in error
       // The function doesn't handle this gracefully, but we test the actual behavior
       // In practice, this should be wrapped in try-catch, but for now we test what happens
-      expect(() => handleError("String error" as any)).toThrow();
+      expect(() => handleError("String error" as unknown)).toThrow();
     });
 
     it("should handle number error", () => {
       // Number errors will cause a TypeError when checking "code" in error
-      expect(() => handleError(500 as any)).toThrow();
+      expect(() => handleError(500 as unknown)).toThrow();
     });
   });
 });

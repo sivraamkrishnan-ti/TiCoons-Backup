@@ -813,11 +813,7 @@ export type Database = {
         | "REMOVED_BANKRUPTCY"
         | "REMOVED_SUCCESSION"
         | "REMOVED_MANUAL";
-      holding_sale_status:
-        | "PENDING"
-        | "APPROVED"
-        | "REJECTED"
-        | "CANCELLED";
+      holding_sale_status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
       investment_status: "ACTIVE" | "TRANSFERRED";
       trilovation_status:
         | "ACTIVE"

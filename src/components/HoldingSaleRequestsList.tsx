@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/lib/toast-context";
 import { handleError } from "@/lib/handle-error";
@@ -14,11 +14,12 @@ import {
 } from "@/components/ui/select";
 import type { Database } from "@/lib/database.types";
 
-type HoldingSaleRequest = Database["public"]["Tables"]["holding_sale_requests"]["Row"] & {
-  seller: Database["public"]["Tables"]["users"]["Row"];
-  buyer: Database["public"]["Tables"]["users"]["Row"];
-  trilovation: Database["public"]["Tables"]["trilovations"]["Row"];
-};
+type HoldingSaleRequest =
+  Database["public"]["Tables"]["holding_sale_requests"]["Row"] & {
+    seller: Database["public"]["Tables"]["users"]["Row"];
+    buyer: Database["public"]["Tables"]["users"]["Row"];
+    trilovation: Database["public"]["Tables"]["trilovations"]["Row"];
+  };
 
 interface HoldingSaleRequestsListProps {
   userId: string;
@@ -33,7 +34,7 @@ export function HoldingSaleRequestsList({
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const { showToast } = useToast();
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
       const {
@@ -66,7 +67,6 @@ export function HoldingSaleRequestsList({
           const result = await response.json();
           throw new Error(result.error || "Failed to fetch sale requests");
         } else {
-          const text = await response.text();
           throw new Error(
             `Failed to fetch sale requests: ${response.status} ${response.statusText}`
           );
@@ -86,11 +86,11 @@ export function HoldingSaleRequestsList({
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, roleFilter, showToast]);
 
   useEffect(() => {
     fetchRequests();
-  }, [statusFilter, roleFilter]);
+  }, [fetchRequests]);
 
   const handleAction = async (
     requestId: string,
@@ -119,7 +119,6 @@ export function HoldingSaleRequestsList({
           const result = await response.json();
           throw new Error(result.error || `Failed to ${action} request`);
         } else {
-          const text = await response.text();
           throw new Error(
             `Failed to ${action} request: ${response.status} ${response.statusText}`
           );
@@ -130,8 +129,6 @@ export function HoldingSaleRequestsList({
       if (!contentType?.includes("application/json")) {
         throw new Error("Response is not JSON");
       }
-
-      const result = await response.json();
 
       showToast({
         title: "Success",
@@ -211,10 +208,7 @@ export function HoldingSaleRequestsList({
             const canCancel = isSeller && request.status === "PENDING";
 
             return (
-              <div
-                key={request.id}
-                className="border rounded-lg p-4 space-y-2"
-              >
+              <div key={request.id} className="border rounded-lg p-4 space-y-2">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">

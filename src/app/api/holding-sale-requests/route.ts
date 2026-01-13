@@ -55,9 +55,7 @@ interface CreateSaleRequestBody {
 }
 
 // POST /api/holding-sale-requests - Create a new sale request
-export async function POST(
-  request: NextRequest
-): Promise<NextResponse> {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const userId = await authenticateUser(request);
     if (!userId) {
@@ -100,10 +98,7 @@ export async function POST(
       .single();
 
     if (buyerError || !buyer) {
-      return NextResponse.json(
-        { error: "Buyer not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Buyer not found" }, { status: 404 });
     }
 
     // Verify seller has sufficient holdings
@@ -155,8 +150,7 @@ export async function POST(
     console.error("Error in POST /api/holding-sale-requests:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Internal server error",
+        error: error instanceof Error ? error.message : "Internal server error",
       },
       { status: 500 }
     );
@@ -188,11 +182,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (error) {
       console.error("Error fetching sale requests:", error);
       return NextResponse.json(
-        { 
+        {
           error: "Failed to fetch sale requests",
           details: error.message,
           code: error.code,
-          hint: error.hint
+          hint: error.hint,
         },
         { status: 500 }
       );
@@ -203,31 +197,45 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
 
     // Fetch related data separately
-    const sellerIds = [...new Set(requests.map((r) => r.seller_id).filter((id): id is string => !!id))];
-    const buyerIds = [...new Set(requests.map((r) => r.buyer_id).filter((id): id is string => !!id))];
-    const trilovationIds = [...new Set(requests.map((r) => r.trilovation_id).filter((id): id is string => !!id))];
+    const sellerIds = [
+      ...new Set(
+        requests.map((r) => r.seller_id).filter((id): id is string => !!id)
+      ),
+    ];
+    const buyerIds = [
+      ...new Set(
+        requests.map((r) => r.buyer_id).filter((id): id is string => !!id)
+      ),
+    ];
+    const trilovationIds = [
+      ...new Set(
+        requests.map((r) => r.trilovation_id).filter((id): id is string => !!id)
+      ),
+    ];
 
     // Handle empty arrays - Supabase .in() doesn't work well with empty arrays
-    const [sellersResult, buyersResult, trilovationsResult] = await Promise.all([
-      sellerIds.length > 0
-        ? supabase
-            .from("users")
-            .select("id, full_name, email")
-            .in("id", sellerIds)
-        : Promise.resolve({ data: [], error: null }),
-      buyerIds.length > 0
-        ? supabase
-            .from("users")
-            .select("id, full_name, email")
-            .in("id", buyerIds)
-        : Promise.resolve({ data: [], error: null }),
-      trilovationIds.length > 0
-        ? supabase
-            .from("trilovations")
-            .select("id, name")
-            .in("id", trilovationIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+    const [sellersResult, buyersResult, trilovationsResult] = await Promise.all(
+      [
+        sellerIds.length > 0
+          ? supabase
+              .from("users")
+              .select("id, full_name, email")
+              .in("id", sellerIds)
+          : Promise.resolve({ data: [], error: null }),
+        buyerIds.length > 0
+          ? supabase
+              .from("users")
+              .select("id, full_name, email")
+              .in("id", buyerIds)
+          : Promise.resolve({ data: [], error: null }),
+        trilovationIds.length > 0
+          ? supabase
+              .from("trilovations")
+              .select("id, name")
+              .in("id", trilovationIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]
+    );
 
     if (sellersResult.error || buyersResult.error || trilovationsResult.error) {
       console.error("Error fetching related data:", {
@@ -245,9 +253,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const sellersMap = new Map(
       (sellersResult.data || []).map((s) => [s.id, s])
     );
-    const buyersMap = new Map(
-      (buyersResult.data || []).map((b) => [b.id, b])
-    );
+    const buyersMap = new Map((buyersResult.data || []).map((b) => [b.id, b]));
     const trilovationsMap = new Map(
       (trilovationsResult.data || []).map((t) => [t.id, t])
     );
@@ -265,8 +271,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     console.error("Error in GET /api/holding-sale-requests:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Internal server error",
+        error: error instanceof Error ? error.message : "Internal server error",
       },
       { status: 500 }
     );
