@@ -3,7 +3,12 @@ import { NextRequest } from "next/server";
 import type { BusinessMetricResult } from "@/lib/business-metrics/types";
 
 describe("Generate Daily Digest API", () => {
-  it.skipIf(process.env.CI === "true")(
+  // Skip test if AWS credentials are not available (local dev)
+  // This test requires AWS Bedrock credentials which are only available in CI via GitHub secrets
+  const hasAWSCredentials =
+    process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY;
+
+  it.skipIf(!hasAWSCredentials)(
     "should generate digest when called via API endpoint",
     async () => {
       // Import the actual API function

@@ -98,18 +98,18 @@ export async function getRevenueGeneration(): Promise<BusinessMetricResult> {
     trilovationDetails.forEach((trilovation, index) => {
       if (index > 0) summary += "\n\n";
 
-      summary += `${trilovation.name} generated $${trilovation.yesterdayRevenue.toLocaleString()} in revenue`;
+      summary += `${trilovation.name} generated $${trilovation.yesterdayRevenue.toLocaleString("en-US")} in revenue`;
 
       if (trilovation.distributions.length > 0) {
         summary += "\n";
         trilovation.distributions.forEach((dist) => {
-          summary += `• ${dist.name} made $${dist.amount.toLocaleString()} (${dist.sharePercentage}%)\n`;
+          summary += `• ${dist.name} made $${dist.amount.toLocaleString("en-US")} (${dist.sharePercentage}%)\n`;
         });
       }
     });
 
     // Add overall summary at the end
-    summary += `\n\nTotal: ${revenueGeneratingTrilovations.length} trilovation${revenueGeneratingTrilovations.length === 1 ? "" : "s"} generated $${totalRevenue.toLocaleString()} in revenue yesterday.`;
+    summary += `\n\nTotal: ${revenueGeneratingTrilovations.length} trilovation${revenueGeneratingTrilovations.length === 1 ? "" : "s"} generated $${totalRevenue.toLocaleString("en-US")} in revenue yesterday.`;
 
     return {
       metric: "Revenue Generation",

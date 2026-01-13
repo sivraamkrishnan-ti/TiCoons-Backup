@@ -44,7 +44,7 @@ export async function getTrilovationsShuttingDown(): Promise<BusinessMetricResul
       const abandonedList = abandonedTrilovations
         .map(
           (t) =>
-            `• ${t.name}: Abandoned (Final Revenue: $${t.total_revenue.toLocaleString()}, Remaining Funds: $${t.current_funds.toLocaleString()})`
+            `• ${t.name}: Abandoned (Final Revenue: $${t.total_revenue.toLocaleString("en-US")}, Remaining Funds: $${t.current_funds.toLocaleString("en-US")})`
         )
         .join("\n");
 
@@ -59,7 +59,7 @@ export async function getTrilovationsShuttingDown(): Promise<BusinessMetricResul
       const soldList = soldTrilovations
         .map(
           (t) =>
-            `• ${t.name}: Successfully sold (Final Revenue: $${t.total_revenue.toLocaleString()}, Exit Funds: $${t.current_funds.toLocaleString()})`
+            `• ${t.name}: Successfully sold (Final Revenue: $${t.total_revenue.toLocaleString("en-US")}, Exit Funds: $${t.current_funds.toLocaleString("en-US")})`
         )
         .join("\n");
 

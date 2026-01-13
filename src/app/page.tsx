@@ -435,7 +435,7 @@ export default function Home() {
           (n) => n.id === `trilovation-${investment.trilovation_id}`
         );
         newEdges.push({
-          id: `inv-${investment.investor_id}-${investment.trilovation_id}`,
+          id: `inv-${investment.investor_id}-${investment.trilovation_id}-${investment.id}`,
           source: `trilovation-${investment.trilovation_id}`,
           target: `investor-${investment.investor_id}`,
           type: "custom",

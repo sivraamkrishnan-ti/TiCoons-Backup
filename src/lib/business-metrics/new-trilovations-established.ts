@@ -41,7 +41,7 @@ export async function getNewTrilovationsEstablished(): Promise<BusinessMetricRes
         const createdTime = t.created_at
           ? formatTimeUTC(t.created_at)
           : "Unknown";
-        return `• ${t.name}: $${t.current_funds.toLocaleString()} initial funds, $${t.daily_cost}/day (Created: ${createdTime})`;
+        return `• ${t.name}: $${t.current_funds.toLocaleString("en-US")} initial funds, $${t.daily_cost}/day (Created: ${createdTime})`;
       })
       .join("\n");
 

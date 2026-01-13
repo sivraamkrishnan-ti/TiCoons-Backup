@@ -181,6 +181,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      holding_sale_requests: {
+        Row: {
+          amount: number;
+          buyer_id: string;
+          created_at: string;
+          id: string;
+          seller_id: string;
+          status: Database["public"]["Enums"]["holding_sale_status"];
+          trilovation_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount: number;
+          buyer_id: string;
+          created_at?: string;
+          id?: string;
+          seller_id: string;
+          status?: Database["public"]["Enums"]["holding_sale_status"];
+          trilovation_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          buyer_id?: string;
+          created_at?: string;
+          id?: string;
+          seller_id?: string;
+          status?: Database["public"]["Enums"]["holding_sale_status"];
+          trilovation_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "holding_sale_requests_buyer_id_fkey";
+            columns: ["buyer_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "holding_sale_requests_seller_id_fkey";
+            columns: ["seller_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "holding_sale_requests_trilovation_id_fkey";
+            columns: ["trilovation_id"];
+            isOneToOne: false;
+            referencedRelation: "trilovations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       investments: {
         Row: {
           amount: number;
@@ -188,6 +243,8 @@ export type Database = {
           id: string;
           investment_date: string;
           investor_id: string;
+          status: Database["public"]["Enums"]["investment_status"];
+          transferred_to_investment_id: string | null;
           trilovation_id: string;
         };
         Insert: {
@@ -196,6 +253,8 @@ export type Database = {
           id?: string;
           investment_date?: string;
           investor_id: string;
+          status?: Database["public"]["Enums"]["investment_status"];
+          transferred_to_investment_id?: string | null;
           trilovation_id: string;
         };
         Update: {
@@ -204,6 +263,8 @@ export type Database = {
           id?: string;
           investment_date?: string;
           investor_id?: string;
+          status?: Database["public"]["Enums"]["investment_status"];
+          transferred_to_investment_id?: string | null;
           trilovation_id?: string;
         };
         Relationships: [
@@ -219,6 +280,13 @@ export type Database = {
             columns: ["trilovation_id"];
             isOneToOne: false;
             referencedRelation: "trilovations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "investments_transferred_to_investment_id_fkey";
+            columns: ["transferred_to_investment_id"];
+            isOneToOne: false;
+            referencedRelation: "investments";
             referencedColumns: ["id"];
           },
         ];
@@ -636,6 +704,13 @@ export type Database = {
           changed_at: string;
         }[];
       };
+      get_user_holdings: {
+        Args: {
+          p_user_id: string;
+          p_trilovation_id: string;
+        };
+        Returns: number;
+      };
       handle_bankruptcy_ceo_removal: {
         Args: {
           p_trilovation_id: string;
@@ -716,6 +791,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      transfer_holdings: {
+        Args: {
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
       validate_all_trilovation_ceos: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -732,6 +813,12 @@ export type Database = {
         | "REMOVED_BANKRUPTCY"
         | "REMOVED_SUCCESSION"
         | "REMOVED_MANUAL";
+      holding_sale_status:
+        | "PENDING"
+        | "APPROVED"
+        | "REJECTED"
+        | "CANCELLED";
+      investment_status: "ACTIVE" | "TRANSFERRED";
       trilovation_status:
         | "ACTIVE"
         | "PAUSED"

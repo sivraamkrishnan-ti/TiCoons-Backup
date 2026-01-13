@@ -53,7 +53,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
       const pausedList = fromPaused
         .map((t) => {
           const reactivatedTime = formatTimeUTC(t.reactivated_at);
-          return `• ${t.name}: Resumed from pause (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
+          return `• ${t.name}: Resumed from pause (Funds: $${t.current_funds.toLocaleString("en-US")}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
 
@@ -68,7 +68,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
       const abandonedList = fromAbandoned
         .map((t) => {
           const reactivatedTime = formatTimeUTC(t.reactivated_at);
-          return `• ${t.name}: Revived after abandonment (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
+          return `• ${t.name}: Revived after abandonment (Funds: $${t.current_funds.toLocaleString("en-US")}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
 
@@ -83,7 +83,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
       const soldList = fromSold
         .map((t) => {
           const reactivatedTime = formatTimeUTC(t.reactivated_at);
-          return `• ${t.name}: Reactivated after sale (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
+          return `• ${t.name}: Reactivated after sale (Funds: $${t.current_funds.toLocaleString("en-US")}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
 
@@ -98,7 +98,7 @@ export async function getTrilovationsReactivated(): Promise<BusinessMetricResult
       const backlogList = fromBacklog
         .map((t) => {
           const reactivatedTime = formatTimeUTC(t.reactivated_at);
-          return `• ${t.name}: Moved from backlog to active (Funds: $${t.current_funds.toLocaleString()}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
+          return `• ${t.name}: Moved from backlog to active (Funds: $${t.current_funds.toLocaleString("en-US")}, Daily cost: $${t.daily_cost}/day, Reactivated: ${reactivatedTime})`;
         })
         .join("\n");
 

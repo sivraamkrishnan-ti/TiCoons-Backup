@@ -46,6 +46,16 @@ export function Header({ user }: HeaderProps) {
             >
               Leaderboard
             </Link>
+            <Link
+              href="/sale-requests"
+              className={`text-sm font-medium transition-colors ${
+                isActive("/sale-requests")
+                  ? "text-[#274690] border-b-2 border-[#274690] pb-0.5"
+                  : "text-[#302b27] hover:text-[#274690]"
+              }`}
+            >
+              Sale Requests
+            </Link>
           </nav>
         </div>
         <div className="flex items-center gap-6">

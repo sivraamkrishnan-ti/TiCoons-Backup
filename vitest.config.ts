@@ -14,7 +14,14 @@ export default defineConfig({
     testTimeout: 30000, // 30 seconds timeout for LLM API calls
     coverage: {
       provider: "v8",
-      reporter: ["text", "json", "json-summary", "lcov"],
+      reporter: [
+        ["text", { skipFull: false }],
+        ["text-summary", { skipFull: false }],
+        "json",
+        "json-summary",
+        "lcov",
+      ],
+      reportOnFailure: true,
       exclude: [
         "coverage/**",
         "dist/**",
@@ -46,6 +53,18 @@ export default defineConfig({
         "**/README.md",
         "**/aws/**",
         "**/supabase/**",
+        // Exclude React components and pages - tested via Playwright integration tests
+        "src/components/**",
+        "src/app/**/*.tsx",
+        "src/app/**/page.tsx",
+        "src/app/**/layout.tsx",
+        "src/app/**/route.ts",
+        // Exclude React hooks - tested via integration tests
+        "src/lib/hooks/**",
+        // Exclude React contexts - tested via integration tests
+        "src/lib/auth-context.tsx",
+        "src/lib/toast-context.tsx",
+        "src/lib/posthog.tsx",
       ],
       include: ["src/**/*.{ts,tsx,js,jsx}"],
       all: true,

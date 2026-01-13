@@ -38,3 +38,24 @@ export async function fetchTicoonTrilovation(
     error,
   };
 }
+
+/**
+ * Get user holdings for a specific trilovation.
+ * Returns the total amount of active investments.
+ */
+export async function getUserHoldings(
+  userId: string,
+  trilovationId: string
+): Promise<number> {
+  const { data, error } = await supabase.rpc("get_user_holdings", {
+    p_user_id: userId,
+    p_trilovation_id: trilovationId,
+  });
+
+  if (error) {
+    console.error("Error fetching user holdings:", error);
+    throw error;
+  }
+
+  return data || 0;
+}
